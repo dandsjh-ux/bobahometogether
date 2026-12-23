@@ -1,0 +1,90 @@
+// Twelve letters from Great-Aunt Bramble, who left the bears her cottage. Spring of year one to winter of year two.
+// `after`: earliest day. Each waits until the one before it has been read, so the story always comes in order.
+const L = (n, after, title, text, gifts = {}) => ({ id: 'bramble' + n, from: 'bramble', chain: 'bramble', n, after, title, text, ...gifts });
+export const BRAMBLE = [
+  L(1, 4, 'A small correction', [
+    'Dear Bo and Ba,',
+    'I told you that I had gone to live by the sea. I am afraid that was a small fib. I am really on my way to the sea, and it turns out to be much further away than it looks on a tea towel.',
+    'At present I am bobbing down the river in a little boat called Teapot, which is just about the size of one. I am eighty-one years old, and everybody said that this was a very silly idea, so I packed as quickly as I could.',
+    'I will write again when I find a stamp. The cottage is truly yours, and that part was not a fib at all. Do speak nicely to the stove, and don’t mind the roof. It hums when it is windy, but it means well.',
+    'I have popped in the first button from Barnaby’s old coat, along with a few more for you to spend. I will tell you all about Barnaby another time.',
+  ], { buttons: 20, sign: 'Your Great-Aunt Bramble' }),
+  L(2, 11, 'About the radishes', [
+    'My dear bears,',
+    'By now you will have grown your first radishes, and you may be thinking, “Is that all?” Yes, my dears, that is all. That is exactly what is so wonderful about them.',
+    'Barnaby was my brother. Whenever he lost something, he planted a radish on the spot, so that he would remember to keep looking. We had radishes on the path, radishes by the well and once a radish in a boot.',
+    'He and I farmed this valley together for fifty years. He dug and I planted, and Tansy told us both that we were doing it wrong. She was usually right. Please do not tell her I said so.',
+    'It is raining on the river today, and I have just eaten my last bun. I regret nothing in the world except that.',
+  ], { buttons: 25, items: { radish_seed: 4 }, sign: 'Great-Aunt B.' }),
+  L(3, 19, 'A duck did not need rescuing', [
+    'Dear Bo and Ba,',
+    'Summer has arrived! The river is slow and lazy, and so am I, so we suit each other very nicely.',
+    'Has anyone told you about the pond? Barnaby once jumped straight into it, boots and all, to save a duck. The duck was not in any danger whatsoever. The duck was simply being a duck.',
+    'So there he stood with weed on both ears, holding one very cross duck, and he said, “Well, at least now we both know that we can swim.”',
+    'I laughed so much that I fell into the pond too. If you ever clear away those reeds, please go and sit in it once for me, with your boots on.',
+  ], { buttons: 30, items: { cucumber_seed: 3 }, sign: 'Rather damply, Aunt Bramble' }),
+  L(4, 26, 'What the fireflies are for', [
+    'My dear bears,',
+    'It is far too hot to sleep, so I am writing to you out on the deck by the light of a jam jar. There was a firefly in the jar. He popped in by himself, read the first line of this letter and popped out again.',
+    'On nights like this, Barnaby and I used to carry two chairs into the long grass. We blew out every lamp and did not say a word. After a little while, the whole field would light itself up, one twinkle at a time.',
+    'I never did find out what fireflies are really for. In the end I decided that they are for sitting next to somebody.',
+    'So take two chairs, my dears, and go and look.',
+  ], { buttons: 30, items: { honey: 1 }, sign: 'Your aunt, wide awake' }),
+  L(5, 32, 'Why the fields went wild', [
+    'Dear Bo and Ba,',
+    'You are both far too polite to ask, so I will simply tell you. You must have wondered why a good farm was fast asleep under all those brambles.',
+    'In the first autumn after Barnaby was gone, I went out to dig. We had always dug in pairs of rows, one row each. I dug my row. Then I looked at his, and I went back indoors.',
+    'You see, I was leaving his row for him. Then I left mine as well, to keep his company. After that the brambles did all the rest, and they were very thorough about it. I am named after them, so I can hardly complain.',
+    'I am not telling you this to make you sad. I am telling you because I have heard that somebody is digging there again, two by two.',
+  ], { buttons: 40, items: { carrot_seed: 6 }, sign: 'With love, Bramble' }),
+  L(6, 40, 'I have been cheated by a heron', [
+    'My dear bears,',
+    'I have tied Teapot up at a lock for the autumn. The lock-keeper is a heron called Mr Stilt. He is a gentleman, a scholar and a dreadful cheat at cards.',
+    'He has won my best teaspoon, and I have won his hat. We are playing again on Thursday.',
+    'I had quite forgotten that you can still meet new people. I thought that I had met them all already, but it seems that the world keeps on making more.',
+    'So go and knock on somebody’s door this week, and take something in a dish. That is how you win at the game of neighbours.',
+  ], { buttons: 40, items: { cheese: 1 }, sign: 'Bramble (and hat)' }),
+  L(7, 47, 'Two lamps', [
+    'Dear Bo and Ba,',
+    'The first snow has fallen on the river, and Teapot is wearing it very handsomely.',
+    'When we were small, our mother used to light one lamp in the window for each little bear who was still out in the snow. When you came indoors, you blew out your own. Then she could see at once who was still missing.',
+    'After Barnaby, I carried on lighting two lamps, silly old bear that I am. Years later, the postman told me that he had been finding his way home by them.',
+    'So you see, nothing was wasted. Would you light a couple tonight? You never know who might be steering by them.',
+  ], { buttons: 50, items: { blanket: 1 }, sign: 'Snugly, Aunt B.' }),
+  L(8, 55, 'A question about a chair', [
+    'My dear bears,',
+    'It has very nearly been a year! A whole year of you! I have drunk your health in cocoa, and Mr Stilt managed to cheat at that too.',
+    'Now I have a question. It is not at all important, so please answer it at once. Is the second chair still standing by the stove?',
+    'I very nearly took it with me. I had carried it as far as the gate, and then I thought, no. A house with only one chair is just a waiting room. So I put it back, and I ran for the boat before I could change my mind.',
+    'I do hope that somebody is sitting in it badly. Barnaby always sat in it badly. The shell in this envelope is from Mr Stilt’s other hat. I always knew that it would be you two.',
+  ], { buttons: 60, items: { cockle: 1 }, sign: 'Happy new year, Bramble' }),
+  L(9, 62, 'Mr Stilt can dig', [
+    'Dear Bo and Ba,',
+    'The ice has melted, and we are on our way. I say “we”, because Mr Stilt has come too. He says that he is only coming as far as the next bend. That was nine bends ago.',
+    'We stopped at a little island, and before I knew it I was making a garden. I did not mean to. I had a spoon in my hand, and there was some earth, and you know how these things go.',
+    'I dug one row. Then I stood there looking at the empty space beside it. Without saying a single word, Mr Stilt began to dig it with his beak.',
+    'He is perfectly terrible at it. I had to go and look at the river for a good while afterwards. It was very windy, and something got into my eye.',
+  ], { buttons: 70, items: { strawberry_seed: 2, peas_seed: 2 }, sign: 'Your aunt, muddy again' }),
+  L(10, 77, 'It is VERY big', [
+    'My dear bears,',
+    'WE HAVE FOUND THE SEA!',
+    'Nobody warned me. I had seen pictures of it, but pictures have edges. I stood there and said, “Who on earth left that there?” Mr Stilt took off his hat. It is my hat, really, but I let him.',
+    'Barnaby and I always said that we would come. Next year, we said, when the hay is in. There was always more hay. Do your hay, my dears, but do not believe everything that it tells you.',
+    'I put his old coat on and waded in up to my knees. Now both of us have been to the sea.',
+  ], { buttons: 80, items: { scallop: 1, seaglass: 1 }, sign: 'Salty and well, Bramble' }),
+  L(11, 92, 'A window that faces you', [
+    'Dear Bo and Ba,',
+    'I have bought a little house. Please do not laugh. It has one room, a stove that sulks and a window that looks back up the river. If you had very good eyes, you could wave to me.',
+    'I have a bit of a cough. It is only a cough, so there is no need to make that face. Mr Stilt is making me soup. It is dreadful soup, and I have had three bowls of it.',
+    'There are two chairs in my house. He sits in his very badly.',
+    'Every evening I look out of that window and think to myself that there are lamps lit in the cottage. It is the nicest view that I have ever had, and I cannot even see it.',
+  ], { buttons: 90, items: { apple_sapling: 1 }, sign: 'All my love, Bramble' }),
+  L(12, 108, 'The twelfth button', [
+    'My dearest Bo and Ba,',
+    'I expect that you have been counting. That makes eleven buttons so far. I told everybody that the twelfth one was lost in the garden. Barnaby even planted a radish for it.',
+    'It was never lost at all. He snipped it off his coat himself and gave it to me when we were very young, on the day that we got the keys. He said, “You keep one. Then the coat is never finished without you.”',
+    'I have carried it with me for sixty years. It has been in the pond, up the chimney and all the way to the sea. I would like you to have it now. One of you keep the button, and the other keep the coat, so to speak.',
+    'That is the whole secret of the cottage, my dears. It was never the roof or the soil. It only ever wanted two.',
+    'I am not coming back, and I am not sad about it. But do put the kettle on. I like to think of it boiling.',
+  ], { buttons: 250, ribbons: 5, items: { radish_seed: 12 }, sign: 'Always, your Great-Aunt Bramble', keep: 'The twelfth button' }),
+];

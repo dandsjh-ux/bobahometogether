@@ -1,0 +1,123 @@
+// The other bear. Walks with you, keeps busy when left alone, helps with heavy things, and gives the tips.
+import * as THREE from 'three';
+import { el, rand, clamp, dist2, addCSS } from '../core/util.js';
+import { ico } from '../ui/ui.js';
+import { HOME, COTTAGE } from '../world/layout.js';
+import { scatter, setPlace, Kit, MAT } from '../gfx/kit.js';
+import { itemName, item } from '../data/items.js';
+const HE = { bo: ['He', 'he', 'his', 'him'], ba: ['She', 'she', 'her', 'her'] };
+const CHAT = {
+  bo: ['[love] My tummy has started thinking about lunch, and it won’t stop.', '[happy] I do love it when the breeze smells of freshly baked bread.', '[surprised] Did you see that beetle go by? He was wearing very smart shoes.', '[sleepy] I could have a nap just here, or over there, or even both.', '[think] That cloud looks lonely. We really ought to give it a name.', '[proud] I’m not slow, you know. I’m just very, very thorough.', '[surprised] Look, my ear has flopped over! That means good luck is on its way.', '[happy] Mmm. A bit of quiet with you is my favourite sound of all.', '[think] Do you suppose the fish can tell when it’s raining?', '[shy] I packed us a sandwich for later, and I’m afraid it’s now.'],
+  ba: ['[excited] I counted eleven daisies just now, and look, there’s a twelfth!', '[happy] Take a big sniff! It smells all fresh and green out here.', '[wink] I’ll race you! Only joking. Unless you’d like to…', '[excited] I’ve had a wonderful idea, and it has lots of jam in it.', '[love] Look behind us. Our pawprints are walking paw in paw.', '[proud] I’ve read all about this, you know. It was on page forty.', '[excited] What if we planted everything? Absolutely everything, all at once!', '[happy] A little bird wished me good morning, so I wished one right back.', '[happy] My paws are muddy, but it’s the very good sort of muddy.', '[love] I’ve made a list of things to do today. Number one is hugs.'],
+};
+const WEATHER_CHAT = { rain: ['[happy] Pitter, patter, hear it sink. The garden’s having a nice big drink.', '[excited] Look at that puddle! Go on, splash in it, I dare you.'], storm: ['[worried] The sky is very grumbly today. Will you hold my paw?', '[happy] Don’t fret, it’s only two big clouds bumping their tummies.'], snow: ['[love] A snowflake landed on my nose! Please leave it just where it is.', '[happy] The whole world has gone soft and white and hushed.'], breeze: ['[surprised] Whoosh! The wind is brushing all my fur the wrong way!', '[excited] This is perfect weather for flying a kite, don’t you think?'], fog: ['[surprised] Where have all the hills gone? They were there yesterday.', '[laugh] Walking in this fog is just like wading through soup.'], haze: ['[sleepy] It’s a slow and sleepy sort of day. Shall we find some shade?', '[happy] It’s so warm that even the bees are only strolling.'], sun: ['[love] What a golden, buttery sort of day it is.', '[happy] The sun is warming my ears, and it feels just lovely.'] };
+/** What the resting bear may do. at(G) returns {x,z,face,loc,lift} or null. */
+const ACTS = [
+  { id: 'sleep', text: 'having a cosy lie-in', when: (h) => h < 7.6 && h >= 5, seat: 'bed', anim: 'sleep', emote: 'sleep', w: 2 },
+  { id: 'step', text: 'sipping a cup of tea on the front step', when: (h, G) => h >= 6 && h < 10 && !G.time.wet, at: () => ({ x: COTTAGE.door.x + 1.1, z: COTTAGE.door.z + 0.7, face: 0 }), anim: 'drink' },
+  { id: 'stretch', text: 'having a big stretch in the garden', when: (h, G) => h >= 6 && h < 9 && !G.time.wet, at: () => ({ x: 21.4, z: 28.6, face: 0.3 }), anim: 'stretch' },
+  { id: 'pondread', text: 'reading a good book by the pond', when: (h, G) => h >= 9 && h < 18 && fine(G), at: () => ({ x: HOME.bench2.x, z: HOME.bench2.z, face: HOME.bench2.face, seat: 1 }), anim: 'read', w: 2 },
+  { id: 'hammock', text: 'having a little nap in the hammock', when: (h, G) => h >= 11 && h < 18 && fine(G), seat: 'hammock', anim: 'lie', emote: 'sleep', w: 2 },
+  { id: 'sketch', text: 'drawing pictures of the flowers', when: (h, G) => h >= 9 && h < 18 && fine(G), at: () => ({ x: 28.4, z: 27.3, face: -2.4 }), anim: 'paint' },
+  { id: 'hens', text: 'happily watching the hens', when: (h, G) => h >= 8 && h < 18 && fine(G) && G.builder.has('coop'), at: () => ({ x: HOME.coop.x + 3.6, z: HOME.coop.z + 3.4, face: -2.2 }), anim: 'sit' },
+  { id: 'sniff', text: 'sniffing absolutely everything in the yard', when: (h, G) => h >= 9 && h < 19 && fine(G), at: () => ({ x: 19 + rand() * 9, z: 27.5 + rand() * 2, face: rand() * 6 }), anim: 'sniff' },
+  { id: 'knit', text: 'knitting something round', when: (h, G) => h >= 8 && h < 21 && !fine(G), seat: 'chair', anim: 'knit', w: 2 },
+  { id: 'biscuits', text: 'baking pretend biscuits', when: (h, G) => h >= 8 && h < 20 && !fine(G), seat: 'stove', anim: 'cook' },
+  { id: 'warm', text: 'warming two chilly paws by the stove', when: (h, G) => h >= 7 && h < 21 && !fine(G), seat: 'stove', anim: 'sit' },
+  { id: 'radio', text: 'listening to songs on the radio', when: (h) => h >= 18 && h < 22, seat: 'sofa', anim: 'sit', emote: 'note', w: 2 },
+  { id: 'stars', text: 'gazing up at the stars', when: (h, G) => (h >= 20 || h < 1) && fine(G), at: () => ({ x: 21.2, z: 28.8, face: 0.5 }), anim: 'think' },
+  { id: 'doze', text: 'dozing off on the sofa', when: (h) => h >= 19 && h < 23, seat: 'sofa', anim: 'sleep', emote: 'sleep' },
+  { id: 'bed', text: 'fast asleep and snoring in bed', when: (h) => h >= 22 || h < 6, seat: 'bed', anim: 'sleep', emote: 'sleep', w: 8 },
+];
+const fine = (G) => ['sun', 'breeze', 'haze'].includes(G.time.weather);
+
+export default {
+  id: 'companion', defaults: () => ({ follow: true, snack: 0, hugs: 0, act: null, away: null }),
+  init(G) { G.companion = this; this.G = G; this.t = 0; this.chatT = 40; this.act = null; this.idleT = 0; },
+  start(G) {
+    addCSS(`.mt-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.mt-grid button{min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#fffdf6;border:3px solid var(--cream3);border-radius:24px 19px 26px 18px;font:700 17px/1.1 'Baloo 2';pointer-events:auto;padding:8px}.mt-grid button:active{transform:scale(.96)}.mt-grid .ico{width:46px;height:46px}.mt-top{display:flex;gap:18px;align-items:center;margin-bottom:16px;font-size:19px}.mt-top .f{width:92px;height:92px;border-radius:50%;overflow:hidden;background:#dff0d8;flex:none}.mt-top .f img,.mt-top .f svg{width:100%;height:100%}#ptr{width:58px;height:58px;margin:-29px;pointer-events:none;z-index:2;display:none}#ptr.on{display:block}#ptr .a{position:absolute;inset:0;background:var(--sun);border:4px solid #fff;border-radius:50% 50% 50% 6px;box-shadow:0 4px 12px rgba(60,35,25,.35)}#ptr .p{position:absolute;inset:14px}`);
+    this._flowers(); this._partnerSpot();
+    G.bus.on('mate', () => this.menu()); G.bus.on('swap', () => { this._partnerSpot(); this.face(); G.player.idle(); this.act = null; if (G.state.started) G.ui.toast(`You are playing as ${G.player.name} now`, G.who); });
+    G.bus.on('season', () => this.face()); G.bus.on('hour', () => { if (!this.with) this._maybeNew(); });
+    G.bus.on('zone', (z) => { if (z === 'home' || z === 'village' || z === 'wood' || z === 'cove') this.chatT = Math.min(this.chatT, 8); });
+    G.uses.bed ??= { icon: 'bed', label: 'Sleep', act: () => G.sleep() };
+    this.face();
+  },
+  get with() { return !this.G.duo.live && this.G.state.companion.follow; },
+  /** Two bears together can push what one bear cannot. Is the other one close enough to lend a paw? */
+  helps(x, z) { return this.with || this.G.duo.near(7, { x, z }); },
+  /** Refresh the round portrait at the top right. */
+  face() { const G = this.G, p = G.partner; G.ui.mateTag.textContent = p.name; const url = G.portrait?.(p.id, 140); G.ui.mateFace.innerHTML = url ? `<img alt="" src="${url}">` : ''; if (!url) G.ui.mateFace.append(ico(p.id, 'pic')); },
+  _partnerSpot() { const G = this.G; G.world.removeSpot('partner'); G.world.addSpot({ id: 'partner', actor: G.partner, r: 1.5, h: 1.1, priority: -1.7, icon: () => (G.story?.s.step === 'share' && G.duo.on ? 'bread' : 'hug'), label: () => (G.story?.s.step === 'share' && G.duo.on ? 'Share the loaf' : G.partner.name), when: () => !this.busy && !(G.world.loc === 'out' && G.farm?.tool && G.farm.tool !== 'paw' && G.world.zone === 'home'), act: () => { if (!G.story?.offerLoaf()) this.menu(); } }); },
+  follow(on, quiet) { const G = this.G; G.state.companion.follow = on; this.act = null; G.partner.stop(); G.partner.lift = 0; G.partner.keepAnim = false; if (on) G.partner.idle(); if (!quiet) G.partner.say(on ? rand.pick(['[happy] I’m coming with you! Wherever you go, I go.', '[love] Paw in paw, off we go together!', '[excited] Wait for me! My legs are only little!']) : rand.pick(['[happy] All right, I shall potter about here for a while.', '[happy] Off you go. I’ll see you very soon!', '[love] I’ll be nice and cosy here. You go and have fun.'])); if (!on) G.sched.after(2, () => this._maybeNew(true)); },
+  // ------------------------------------------------------------ the menu for being nice to each other
+  menu() {
+    if (this.G.duo.live) return this.G.mate.menu(); const G = this.G, p = G.partner, id = p.id, [He, he, his, him] = HE[id]; if (G.locked) return; const near = p.loc === G.player.loc && p.distTo(G.player) < 14, asleep = this.act && ['sleep', 'lie'].includes(this.act.anim);
+    const doing = this.with ? `${p.name} is right here beside you.` : this.act ? `${p.name} is ${this.act.text}.` : `${p.name} is happily pottering about.`;
+    const w = G.ui.window({ title: p.name, icon: 'heart', width: 700, body: (b) => {
+      const T = (i, t, f, show = true) => show && el('button', { onclick: () => { G.audio.sfx('tap'); w.close(); f(); } }, ico(i), t);
+      const url = G.portrait?.(id, 180);
+      b.append(el('div.mt-top', {}, el('div.f', { html: url ? `<img alt="" src="${url}">` : '' }), el('div', {}, el('b.disp', { text: doing, style: { fontSize: '22px' } }), el('div', { text: near ? 'What would you like to do together?' : `${He} is a little way off just now.`, style: { color: 'var(--cocoa2)' } }))), el('div.mt-grid', {}, [
+        T('hug', 'Hug', () => this.emote('hug'), near), T('boop', 'Nose boop', () => this.emote('boop'), near), T('highfive', 'High five', () => this.emote('highfive'), near), T('dance', 'Dance', () => this.emote('dance'), near), T('kiss', 'Blow a kiss', () => this.emote('kiss'), near), T('sit', 'Sit together', () => this.emote('sit'), near),
+        T('snack', 'Give a snack', () => this.snack(), near), T('blanket', `Tuck ${him} in`, () => this.tuck(), near && asleep && G.count('blanket') > 0),
+        this.with ? T('paw', 'You potter about', () => this.follow(false)) : T('paw', 'Come with me', () => this.call()),
+        T('eye', `Find ${him}`, () => this.find(), !this.with), T('talk', 'What would you like to do together?', () => this.advice()), T('camera', 'Take a photo', () => G.photo?.open?.(), !!G.photo?.open), T('swap', `Be ${p.name}`, () => G.swap(), !G.duo.on),
+      ].filter(Boolean)));
+    } });
+  },
+  call() { const G = this.G, p = G.partner; this.follow(true, true); if (p.loc !== G.player.loc || p.distTo(G.player) > 22) this._bring(); p.say(rand.pick(['[happy] Coming! I’m on my way!', '[excited] Here I am! Did you miss me?', '[love] Oh good, I was so hoping you would ask.'])); },
+  _bring() { const G = this.G, P = G.player, q = G.world.gridOf(P.loc).nearestFree(P.pos.x - Math.sin(P.heading) * 1.4 + 0.5, P.pos.z - Math.cos(P.heading) * 1.4, 4) || P.pos; G.partner.lift = 0; G.partner.place(q.x, q.z, P.heading, P.loc); G.partner.idle(); },
+  /** Both bears do something sweet. */
+  async emote(kind) {
+    const G = this.G, P = G.player, p = G.partner; if (this.busy) return; this.busy = true; G.lock('emote'); G.time.hold('emote'); G.state.companion.hugs++; const keep = this.act, liftWas = p.lift || 0;
+    try {
+      const lying = keep && ['sleep', 'lie', 'sit', 'read', 'knit'].includes(keep.anim) && !this.with; if (P.distTo(p) > 1.05) await P.walkTo(p.pos.x + (P.pos.x - p.pos.x) * 0.4, p.pos.z + (P.pos.z - p.pos.z) * 0.4, { near: kind === 'hug' ? 0.55 : 0.8 }); P.stop(); await P.faceTo(p, 0.15);
+      if (lying && kind !== 'kiss') { p.lift = 0; const q = G.world.gridOf(p.loc).nearestFree(p.pos.x, p.pos.z, 3) || p.pos; p.place(q.x, q.z); }
+      p.stop(); await p.faceTo(P, 0.2);
+      if (kind === 'hug') { const mx = (P.pos.x + p.pos.x) / 2, mz = (P.pos.z + p.pos.z) / 2, a = Math.atan2(p.pos.x - P.pos.x, p.pos.z - P.pos.z); await G.sched.tween(0.25, (k) => { P.pos.x += (mx - Math.sin(a) * 0.36 - P.pos.x) * k; P.pos.z += (mz - Math.cos(a) * 0.36 - P.pos.z) * k; p.pos.x += (mx + Math.sin(a) * 0.36 - p.pos.x) * k; p.pos.z += (mz + Math.cos(a) * 0.36 - p.pos.z) * k; }); }
+      const line = { hug: ['[love] Mmmf. This is the very best part of my day.', '[love] You’re so warm and soft. I could stay here all day.', '[happy] That was lovely. Again, please!'], boop: ['[laugh] Boop! Right on the nose!', '[surprised] Oh! You booped my nose!', '[happy] I have been well and truly booped.'], highfive: ['[excited] Hooray for us! What a team!', '[happy] Lovely paw! Well done!', '[laugh] Clap! That was a good one!'], dance: ['[excited] La la la, tra la la!', '[laugh] Wiggle, wiggle, jiggle, giggle!', '[proud] We’re really very good at this, you know.'], kiss: ['[love] I caught your kiss!', '[love] I shall keep that one safe in my pocket.'], sit: ['[happy] This is nice. Just you and me.', '[love] Let’s just sit and look for a little while.'] }[kind];
+      G.audio.sfx({ hug: 'hug', boop: 'boop', highfive: 'pop', dance: 'sparkle', kiss: 'boop', sit: 'tap' }[kind]); const an = kind === 'dance' ? 'happy' : kind, dur = { hug: 2.4, boop: 1.4, highfive: 1.2, dance: 4, kiss: 1.8, sit: 5 }[kind];
+      P.play(an, { dur }); p.play(an === 'kiss' ? 'happy' : an, { dur }); G.ui.emote(P, 'heart', Math.min(2, dur)); if (kind === 'hug') { P.creature.press?.(p.pos); p.creature.press?.(P.pos); } p.creature.face?.('love'); await G.sched.wait(dur * 0.55); p.say(rand.pick(line)); await G.sched.wait(dur * 0.45); p.creature.face?.('neutral');
+      G.bus.emit('love', kind);
+    } finally { G.unlock('emote'); G.time.release('emote'); this.busy = false; if (keep && !this.with) { p.lift = liftWas; this.act = null; this._maybeNew(true); } }
+  },
+  async snack() { const G = this.G, p = G.partner, k = await G.ui.pickItem({ title: `A snack for ${p.name}`, filter: (q) => ['dish', 'crop', 'pantry', 'forage'].includes(item(q).cat) && !item(q).tags.includes('material'), empty: 'There are no snacks in the backpack yet. Shall we cook something together?' }); if (!k) return; G.take(k); G.state.companion.snack = G.time.day; G.stat('snacks'); await p.faceTo(G.player); p.play('eat', { dur: 2.2 }); G.audio.sfx('pop'); await G.sched.wait(1.6); const nice = item(k).cat === 'dish'; p.creature.face?.('love'); G.ui.emote(p, 'heart'); p.say(nice ? rand.pick([`[excited] ${itemName(k)}! Oh, you remembered that I like it!`, '[laugh] I’m going to save the last bite. No, I’m not, I’ve eaten it.', '[love] Mmm. This tastes just like home.']) : rand.pick(['[happy] Crunch, crunch. That was lovely.', '[surprised] For me? Oh, thank you so much!', '[happy] Mmm. Sometimes the simple things are the best.'])); await G.sched.wait(2); p.creature.face?.('neutral'); },
+  async tuck() { const G = this.G, p = G.partner; if (!G.take('blanket', 1, { any: true })) return; if (G.player.distTo(p) > 1.4) await G.player.walkTo(p.pos.x, p.pos.z, { near: 1.1 }); G.player.play('harvest', { dur: 1 }); G.audio.sfx('hug'); await G.sched.wait(0.8); G.ui.emote(p, 'heart'); G.state.companion.away = { ...(G.state.companion.away || {}), tucked: true }; G.ui.toast(`${p.name} is snugly tucked in, and smiling`, 'blanket'); },
+  /** A trail of paw prints to the other bear. */
+  find() { const G = this.G, P = G.player, p = G.partner; let to = p.pos, loc = p.loc; if (loc !== P.loc) { if (P.loc === 'out') to = COTTAGE.door; else { G.ui.toast(`${p.name} is ${loc === 'out' ? 'outside' : 'in another room'}`, p.id); return; } } const path = G.world.gridOf(P.loc).path(P.pos.x, P.pos.z, to.x, to.z); if (!path) return; const pts = [{ x: P.pos.x, z: P.pos.z }, ...path]; let i = 0; const list = []; for (let k = 0; k < pts.length - 1; k++) { const a = pts[k], b = pts[k + 1], d = dist2(a.x, a.z, b.x, b.z); for (let s = 0; s < d && list.length < 60; s += 0.8) list.push({ x: a.x + ((b.x - a.x) * s) / d, z: a.z + ((b.z - a.z) * s) / d, ry: Math.atan2(b.x - a.x, b.z - a.z) }); } const stop = G.sched.every(0.07, () => { const q = list[i++]; if (!q) return false; this._print(q.x + (i % 2 ? 0.12 : -0.12), G.world.height(q.x, q.z) + 0.03, q.z, q.ry); }); return stop; },
+  /** What to do next, said kindly. */
+  advice() { const G = this.G, a = G.homebook?.suggest?.() || { text: '[happy] A gentle walk together is never a bad idea.' }; G.partner.say(a.say || a.text, { dur: 6 }); if (a.at) G.story?.point?.(a.at, 14); },
+  /** The farm asks for help with a boulder. → true when the companion pushes with you. */
+  async helpNear(x, z) { const G = this.G, p = G.partner; if (G.duo.near(7, { x, z })) { G.duo.send('push', { x, z }); return true; } if (!this.with || p.loc !== 'out' || p.distTo({ x, z }) > 14) return false; const q = G.world.grid.nearestFree(x + 0.9, z + 0.3, 2.5); if (!q) return false; p.say(rand.pick(['[busy] One big heave, together!', '[excited] We’ll push on three. Three!', '[proud] Stand back. I have very strong tummy muscles.'])); this.busy = true; await p.walkTo(q.x, q.z, { speed: 6 }); await p.faceTo({ x, z }, 0.1); p.play('push', { dur: 1.6 }); this.busy = false; return true; },
+  // ------------------------------------------------------------ being about
+  _pick() { const G = this.G, h = G.time.hour, list = ACTS.filter((a) => a.when(h, G) && a.id !== this.lastAct); const got = []; for (const a of list) { let q = a.at ? a.at(G) : null; if (a.seat) { const s = G.house?.seats?.(a.seat)?.[0] || (a.seat === 'bed' ? G.house?.bedSpot?.(G.partner.id) : null); q = s ? { ...s, seat: 1 } : null; } if (q) for (let i = 0; i < (a.w || 1); i++) got.push([a, q]); } return got.length ? rand.pick(got) : null; },
+  _maybeNew(force) { if (this.with || this.busy || this.G.partner.remote) return; const h = this.G.time.hour; if (!force && this.act && this.act.when(h, this.G) && rand() < 0.45) return; this._start(); },
+  async _start() {
+    if (this.G.partner.remote) return;
+    const G = this.G, p = G.partner, got = this._pick(); if (!got) { this.act = null; return; } const [a, q] = got, loc = q.loc || 'out'; this.act = a; this.lastAct = a.id; p.keepAnim = false; p.lift = 0; const tok = (this._tok = {}); const ok = () => this._tok === tok && !this.with;
+    if (p.loc !== loc) { if (p.loc === 'out' && loc !== 'out') { if (p.loc === G.player.loc) await p.walkTo(COTTAGE.door.x, COTTAGE.door.z + 0.5); if (!ok()) return; p.place(q.x, q.z, q.face, loc); } else p.place(COTTAGE.door.x, COTTAGE.door.z + 0.8, 0, loc); }
+    if (p.loc === G.player.loc && p.distTo(q) < 40) await p.walkTo(q.x, q.z, { near: 0.2, speed: 3 }); if (!ok()) return;
+    p.place(q.x, q.z, q.face ?? p.heading, loc); if (q.seat) { p.lift = q.y || 0; p.settle(); } p.keepAnim = true; p.play(q.pose && ['sleep', 'lie'].includes(q.pose) ? q.pose : a.anim); G.state.companion.act = a.id;
+  },
+  update(G, dt) {
+    const P = G.player, p = G.partner; if (!G.state.started) return; this.chatT -= dt; if (p.remote || G.duo.down) { this._trail(P, p, dt); this._flowerTick(dt); return; }
+    if (this.with && !this.busy && !G.ui._story && p.loc === P.loc) {
+      const d = p.distTo(P); this.t -= dt;
+      if (d > 26) this._bring();
+      else if (d > (P.vel > 0.5 ? 1.9 : 2.6) && this.t <= 0) { this.t = 0.3; this.idleT = 0; const back = 1.15, side = 0.75, a = P.heading, x = P.pos.x - Math.sin(a) * back + Math.cos(a) * side, z = P.pos.z - Math.cos(a) * back - Math.sin(a) * side; const sp = clamp(P.vel * 1.08, 3.4, 7.5) + Math.max(0, d - 4) * 0.7; const g = p.grid; if (d < 9 && g.isFree(x, z) && g.clearLine(p.pos.x, p.pos.z, x, z)) { if (p.path) p.path.pts = [{ x, z }], (p.path.i = 0), (p.path.speed = sp); else p.walkTo(x, z, { speed: sp }); } else p.walkTo(P.pos.x, P.pos.z, { near: 1.2, speed: sp }); }
+      else if (!p.walking && P.vel < 0.1) { this.idleT += dt; if (this.idleT > 9 && !p.anim && !G.locked) { this.idleT = 0; const acts = ['sniff', 'stretch', 'scratch', 'think', 'sit', 'wave']; p.play(rand.pick(acts), { dur: 3 + rand() * 2 }); } }
+      this._trail(P, p, dt);
+    } else if (this.with && !this.busy && p.loc !== P.loc && !G.locked && !G.ui.busy) this._bring();
+    if (this.act?.emote && p.visible) { this._em = (this._em || 0) - dt; if (this._em <= 0) { this._em = 7 + rand() * 5; if (!G.ui.busy) G.ui.emote(p, this.act.emote, 1.5); } }
+    if (this.chatT <= 0 && !G.locked && !G.festivals?.play && !G.festivals?.Stage?.cur && !G.stars?.box && !G.photo?.box && !G.ui.busy && !G.ui.bubbles.size && p.visible && p.distTo(P) < 8 && !['sleep', 'lie'].includes(this.act?.anim)) { this.chatT = 55 + rand() * 60; if (G.state.story?.step === 'free' || !G.state.story) p.say(rand() < 0.35 ? rand.pick(WEATHER_CHAT[G.time.weather] || CHAT[p.id]) : rand.pick(CHAT[p.id])); }
+    this._flowerTick(dt);
+  },
+  morning(G, news) { const c = G.state.companion, p = G.partner; if (c.away?.tucked) { news.push({ icon: 'blanket', text: `${p.name} slept beautifully, all snug under your blanket.` }); } if (G.dayRng('present')() < 0.16 && G.time.day > 4 && !G.duo.with) { const r = G.dayRng('present2'), k = r.pick(['daisy_yellow', 'tulip_pink', 'honey', 'bread', 'sugar', 'acorn', 'poppy_red']); G.add(k, 1, { quiet: true }); news.push({ icon: k, text: `${p.name} left a little present on your pillow: ${itemName(k).toLowerCase()}.` }); } c.away = null; this.act = null; },
+  _trail(P, p, dt) { if (P.vel > 0.6 && P.loc === 'out' && p.loc === 'out') { this._ft = (this._ft || 0) - dt; if (this._ft <= 0) { this._ft = 0.42; if (p.distTo(P) < 3) this._bloom(P.pos.x - Math.sin(P.heading) * 0.5 + (rand() - 0.5) * 0.7, P.pos.z - Math.cos(P.heading) * 0.5 + (rand() - 0.5) * 0.7); } } },
+  // ------------------------------------------------------------ little flowers that open where you walk together
+  _flowers() { const G = this.G, cols = ['#fff6e6', '#f9b6cb', '#ffd86b', '#b9a5ee'], N = 48; this.fl = cols.map((c) => { const k = new Kit(); k.cyl(0.008, 0.01, 0.09, { color: '#6fae4e', seg: 4 }); for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.283; k.ball(0.028, { x: Math.cos(a) * 0.035, z: Math.sin(a) * 0.035, y: 0.07, s: [1, 0.45, 1], color: c, seg: 5 }); } k.ball(0.02, { y: 0.08, color: '#f4b740', seg: 5 }); const m = scatter(k.geo(), MAT.sway, Array.from({ length: N / 4 }, () => ({ y: -9, s: 0.001 })), { cast: false }); m.frustumCulled = false; G.world.out.add(m); return m; }); this.flList = Array.from({ length: N }, () => ({ t: 99, x: 0, z: 0, r: 0 })); this.flI = 0;
+    const pk = new Kit(); pk.ball(0.07, { s: [1, 0.12, 0.85], color: '#fff3d4', seg: 8 }); for (const [x, z] of [[-0.07, 0.07], [-0.025, 0.1], [0.025, 0.1], [0.07, 0.07]]) pk.ball(0.024, { x, z, s: [1, 0.2, 1], color: '#fff3d4', seg: 6 }); this.pr = scatter(pk.geo(), new THREE.MeshBasicMaterial({ vertexColors: true }), Array.from({ length: 60 }, () => ({ y: -9, s: 0.001 })), { cast: false, receive: false }); this.pr.frustumCulled = false; G.scene.add(this.pr); this.prList = Array.from({ length: 60 }, () => ({ t: 99 })); this.prI = 0; },
+  _bloom(x, z) { const G = this.G; if (G.time.season === 3 || G.farm?.tile?.(x, z)?.ground) return; const f = this.flList[this.flI]; Object.assign(f, { t: 0, x, z, r: rand() * 6 }); this.flI = (this.flI + 1) % this.flList.length; },
+  _print(x, y, z, ry) { Object.assign(this.prList[this.prI], { t: 0, x, y, z, ry }); this.prI = (this.prI + 1) % 60; },
+  _flowerTick(dt) { const n = this.flList.length / 4; let any = false; for (let i = 0; i < this.flList.length; i++) { const f = this.flList[i]; if (f.t > 12) continue; f.t += dt; any = true; const s = Math.min(1, f.t * 2.5) * clamp((12 - f.t) / 2) * 1.5 + 0.001; setPlace(this.fl[i % 4], Math.floor(i / 4), { x: f.x, y: f.t > 12 ? -9 : this.G.world.height(f.x, f.z, 'out'), z: f.z, ry: f.r, s }); } if (any) for (const m of this.fl) m.instanceMatrix.needsUpdate = true; let q = false; for (let i = 0; i < 60; i++) { const f = this.prList[i]; if (f.t > 7) continue; f.t += dt; q = true; setPlace(this.pr, i, { x: f.x, y: f.t > 7 ? -9 : f.y, z: f.z, ry: f.ry, s: Math.min(1, f.t * 5) * clamp((7 - f.t) / 1.5) * 1.25 + 0.001 }); } if (q) this.pr.instanceMatrix.needsUpdate = true; },
+};

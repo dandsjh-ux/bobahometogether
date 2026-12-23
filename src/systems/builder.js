@@ -1,0 +1,38 @@
+// Everything Oswin can build: house slots, farm buildings and upgrades. Work happens overnight.
+export const BUILDS = {
+  kitchen: { name: 'Kitchen wing', group: 'house', cost: 800, mats: { wood: 40, stone: 20 }, nights: 1, note: 'A warm oven, and plenty of room to cook properly' },
+  bathroom: { name: 'Bathroom', group: 'house', cost: 1500, mats: { wood: 40, stone: 40 }, nights: 1, note: 'A lovely deep bath, for extra fluffy fur' },
+  bedroom: { name: 'Bedroom', group: 'house', cost: 2500, mats: { wood: 80, stone: 20 }, nights: 2, note: 'A quiet, snuggly room with a proper mirror' },
+  living: { name: 'Living room', group: 'house', cost: 3000, mats: { wood: 80, stone: 60 }, nights: 2, note: 'A squashy sofa and a fire, for long cosy evenings' },
+  sunroom: { name: 'Sunroom', group: 'house', cost: 3500, mats: { hardwood: 60, glasspane: 30 }, nights: 2, note: 'Walls of glass, full of sunshine and pot plants' },
+  side: { name: 'Side room', group: 'house', cost: 4000, mats: { wood: 100, stone: 60 }, nights: 2, note: 'A library, a studio or a music room, whichever you like' },
+  stairs: { name: 'Stairs and landing', group: 'house', cost: 5000, mats: { hardwood: 80, stone: 40 }, nights: 3, note: 'The stairs that lead all the way upstairs' },
+  west: { name: 'Upper room, west', group: 'house', cost: 3500, mats: { wood: 100, glasspane: 20 }, nights: 2, needs: 'stairs', note: 'An empty room upstairs, to make into whatever you like' },
+  east: { name: 'Upper room, east', group: 'house', cost: 3500, mats: { wood: 100, glasspane: 20 }, nights: 2, needs: 'stairs', note: 'An empty room upstairs, to make into whatever you like' },
+  attic: { name: 'Attic', group: 'house', cost: 4500, mats: { hardwood: 80 }, nights: 2, needs: 'stairs', note: 'A room with sloping ceilings and a secret or two' },
+  cellar: { name: 'Cellar', group: 'house', cost: 4500, mats: { stone: 150 }, nights: 3, note: 'A cool, dark room that jam and cheese simply love' },
+  tower: { name: 'Round tower', group: 'house', cost: 9000, mats: { hardwood: 120, stone: 150 }, nights: 4, needs: 'stairs', note: 'A tall round tower with a telescope at the very top' },
+  hutch: { name: 'Rabbit hutch', group: 'farm', cost: 500, mats: { wood: 30 }, nights: 1, plot: 'coop', note: 'A snug little home for four rabbits' },
+  coop: { name: 'Coop', group: 'farm', cost: 900, mats: { wood: 50, stone: 20 }, nights: 1, plot: 'coop', note: 'A cosy home for four birds' },
+  coop2: { name: 'Bigger coop', group: 'farm', cost: 1200, mats: { wood: 80, stone: 40 }, nights: 1, needs: 'coop', note: 'A roomier home, with space for eight birds' },
+  barn: { name: 'Barn', group: 'farm', cost: 2500, mats: { wood: 120, stone: 60 }, nights: 2, plot: 'barn', note: 'A home for four goats, sheep or cows' },
+  barn2: { name: 'Bigger barn', group: 'farm', cost: 3000, mats: { hardwood: 60, stone: 80 }, nights: 2, needs: 'barn', note: 'A great big barn with room for eight animals' },
+  stable: { name: 'Stable', group: 'farm', cost: 3500, mats: { hardwood: 60, stone: 40 }, nights: 2, plot: 'stable', note: 'A warm stable for two ponies' },
+  glasshouse: { name: 'Glasshouse', group: 'farm', cost: 4000, mats: { hardwood: 40, glasspane: 60 }, nights: 3, plot: 'glass', note: 'A warm glass house for sunny crops all year round' },
+  sluice: { name: 'Pond sluice', group: 'farm', cost: 300, mats: {}, nights: 1, plot: 'pond', note: 'A little gate that lets the brook fill the pond again' },
+  duckhouse: { name: 'Duck house', group: 'pond', cost: 250, mats: { wood: 20 }, nights: 1, needs: 'sluice', note: 'A little floating home for ducks on the pond' },
+  bridge: { name: 'Arched bridge', group: 'pond', cost: 400, mats: { wood: 40, stone: 10 }, nights: 1, needs: 'sluice', note: 'A pretty arched bridge over the narrow end of the pond' },
+  island: { name: 'Tiny island', group: 'pond', cost: 600, mats: { stone: 60 }, nights: 1, needs: 'bridge', note: 'A tiny island with exactly one bench on it' },
+};
+export default {
+  id: 'builder', defaults: () => ({ done: {}, job: null }),
+  init(G) { G.builder = this; this.G = G; },
+  get s() { return this.G.state.builder; },
+  has(id) { return !!this.s.done[id] || !!this.G.state.flags.all; },
+  get job() { return this.s.job; },
+  /** '' if it can be ordered, or a short reason. */
+  why(id) { const b = BUILDS[id], G = this.G; if (this.s.done[id]) return 'That one is already built'; if (this.s.job) return `Oswin is still busy building the ${BUILDS[this.s.job.id].name.toLowerCase()}`; if (b.needs && !this.s.done[b.needs]) return `You’ll need to build the ${BUILDS[b.needs].name.toLowerCase()} first`; if (b.plot && G.farm?.plotCleared && !G.farm.plotCleared(b.plot)) return 'You’ll need to clear that patch of land first'; for (const m in b.mats) if (G.count(m) < b.mats[m]) return 'You don’t have quite enough materials yet'; if (G.state.buttons < b.cost) return 'You don’t have quite enough buttons yet'; return ''; },
+  order(id) { const G = this.G, b = BUILDS[id]; if (this.why(id) || !G.pay(b.cost, 'build')) return false; for (const m in b.mats) G.take(m, b.mats[m], { any: true }); this.s.job = { id, left: b.nights, total: b.nights }; G.bus.emit('order', id); G.save(true); return true; },
+  night(G, news) { const j = this.s.job; if (!j) return; if (--j.left <= 0) { this.s.job = null; this.finish(j.id); news.push({ icon: 'hammer', text: `Hooray! The ${BUILDS[j.id].name.toLowerCase()} is finished!` }); } else news.push({ icon: 'hammer', text: `Oswin is still hard at work on the ${BUILDS[j.id].name.toLowerCase()}. ${j.left === 1 ? 'Just one more night.' : j.left + ' more nights to go.'}` }); },
+  finish(id) { this.s.done[id] = this.G.time.day + 1; if (BUILDS[id].group === 'house') this.G.stamp('rooms', id); this.G.bus.emit('built', id); },
+};

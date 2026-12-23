@@ -1,0 +1,19 @@
+{
+  "name": "Bo and Ba's Home",
+  "short_name": "Bo and Ba",
+  "description": "A cosy single-player life builder about two very fluffy bears. Plays offline.",
+  "id": "bobahome",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#FFF7E8",
+  "theme_color": "#FFF7E8",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

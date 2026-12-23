@@ -1,0 +1,24 @@
+// Developer test runner for two players: the real server, and two separate copies of Chrome, one for each bear.
+//   node tools/duo.mjs [script.mjs] [--size 1180x820] [--keep]
+// script.mjs:  export default async ({ bo, ba, both, server, sleep, log, until }) => { … }
+//   bo / ba: { page, ev(fn, ...args), shot(name), url, reload(), offline(on) }   both(fn, ...args) runs fn in both pages.
+//   server: { stop(), start(), kill(), port, dir }   until(fn, ms) waits until fn() gives something true.
+import puppeteer from 'puppeteer-core'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fork } from 'node:child_process'; import { fileURLToPath, pathToFileURL } from 'node:url';
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), A = process.argv.slice(2), opt = (n, d) => { const i = A.indexOf('--' + n); return i < 0 ? d : A.splice(i, 2)[1]; };
+const [W, H] = opt('size', '1024x768').split('x').map(Number), query = opt('query', 'q=light&notips'), main = opt('server', 'server/index.mjs'), out = path.join(root, '.shots'); fs.mkdirSync(out, { recursive: true });
+const CH = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome'].find((p) => fs.existsSync(p)), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 20000, what = '') => { const t0 = Date.now(); for (;;) { let v; try { v = await fn(); } catch (e) { v = null; if (Date.now() - t0 > ms) throw e; } if (v) return v; if (Date.now() - t0 > ms) throw new Error(`waited ${ms / 1000} s for ${what || fn}`); await sleep(120); } };
+const server = { port: 9000 + Math.floor(Math.random() * 900), dir: fs.mkdtempSync(path.join(os.tmpdir(), 'bobaduo-')), proc: null,
+  async start() { this.proc = fork(path.join(root, main), [], { env: { ...process.env, PORT: String(this.port), DATA_DIR: this.dir, BACKUP_DIR: path.join(this.dir, 'copies') }, silent: true }); this.proc.stdout.resume(); this.proc.stderr.on('data', (d) => { const s = String(d); if (!/ExperimentalWarning|trace-warnings/.test(s)) console.log('[server]', s.trim().slice(0, 500)); }); await until(async () => (await fetch(`http://localhost:${this.port}/healthz`)).ok, 15000, 'the server'); },
+  async end(soft) { const p = this.proc; if (!p) return; this.proc = null; const gone = new Promise((r) => p.once('exit', r)); if (soft) p.send('stop'); else p.kill('SIGKILL'); await gone; }, stop() { return this.end(true); }, kill() { return this.end(false); } };
+let errs = 0; const brs = [];
+async function player(id) {
+  const br = await puppeteer.launch({ executablePath: CH, headless: true, pipe: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', `--window-size=${W},${H}`] }); brs.push(br); const page = (await br.pages())[0] || (await br.newPage()); await page.setViewport({ width: W, height: H });
+  page.on('console', (m) => { const t = m.text(); if (m.type() === 'error' && !/WebSocket|ERR_CONNECTION|ERR_INTERNET|Failed to load resource/.test(t)) { if (errs++ < 6) console.log(`[${id} error]`, t.slice(0, 700)); } else if (m.type() === 'log') console.log(`[${id}]`, t); }); page.on('pageerror', (e) => { if (errs++ < 6) console.log(`[${id} pageerror]`, e.stack || e); });
+  const P = { id, page, url: `http://localhost:${server.port}/?${query}`, ev: (f, ...a) => page.evaluate(f, ...a), async open(auto = true) { await page.goto(this.url + (auto ? '&auto=' + id : '')); }, ready: () => until(() => page.evaluate(() => window.__ready), 30000, id + ' to load'), async reload() { await page.reload(); await this.ready(); }, async offline(on) { await page.setOfflineMode(on); }, async shot(n) { const p = path.join(out, n + '.png'); fs.writeFileSync(p, await page.screenshot()); return p; } }; return P;
+}
+let code = 0, bo, ba; const t0 = Date.now(); try {
+  await server.start(); [bo, ba] = await Promise.all([player('bo'), player('ba')]); const both = (f, ...a) => Promise.all([bo.ev(f, ...a), ba.ev(f, ...a)]); const script = A[0];
+  if (script) await (await import(pathToFileURL(path.resolve(script)).href)).default({ bo, ba, both, server, sleep, until, log: console.log }); else { await bo.open(); await bo.ready(); await ba.open(); await ba.ready(); await sleep(3000); await bo.shot('bo'); await ba.shot('ba'); }
+  console.log(`done in ${Math.round((Date.now() - t0) / 1000)} s, ${errs} errors`); if (errs) code = 1;
+} catch (e) { console.log('FAILED', e.stack || e); try { await bo.shot('fail-bo'); await ba.shot('fail-ba'); } catch {} code = 1; } finally { await Promise.all(brs.map((b) => b.close().catch(() => {}))); await server.kill().catch(() => {}); try { fs.rmSync(server.dir, { recursive: true, force: true }); } catch {} } process.exit(code);
