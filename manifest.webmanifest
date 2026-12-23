@@ -1,8 +1,8 @@
 {
-  "name": "Bo and Ba's Home",
+  "name": "Bo and Ba's Home, Together",
   "short_name": "Bo and Ba",
-  "description": "A cosy single-player life builder about two very fluffy bears. Plays offline.",
-  "id": "bobahome",
+  "description": "A cosy life builder for two players, about two very fluffy bears.",
+  "id": "bobahome-together",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",

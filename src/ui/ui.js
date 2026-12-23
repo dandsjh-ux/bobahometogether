@@ -142,7 +142,7 @@ export class UI {
     const s = this.G.state; if (!s.settings.tips || (s.tips[id] && !force)) return false; s.tips[id] = this.G.time.day;
     (this._tips ??= []).push({ text, dur }); if (!this._tipping) this._runTips(); return true;
   }
-  async _runTips() { this._tipping = true; const G = this.G; while (this._tips.length) { while (this.busy || G.locked) await G.sched.wait(0.5); const t = this._tips.shift(), p = G.partner; const near = p?.visible && !p.remote && Math.hypot(p.pos.x - G.player.pos.x, p.pos.z - G.player.pos.z) < 9; await this.bubble(near ? p : G.player, t.text, { kind: near ? 'tip' : 'think', dur: t.dur, name: near ? p.name : undefined }); await G.sched.wait(0.6); } this._tipping = false; }
+  async _runTips() { this._tipping = true; const G = this.G; while (this._tips.length) { while (this.busy || G.locked) await G.sched.wait(0.5); const t = this._tips.shift(), p = G.partner; const near = p?.visible && !p.remote && Math.hypot(p.pos.x - G.player.pos.x, p.pos.z - G.player.pos.z) < 9; await this.bubble(near ? p : G.player, t.text, { kind: near ? 'tip' : 'think', local: true, dur: t.dur, name: near ? p.name : undefined }); await G.sched.wait(0.6); } this._tipping = false; }
   // ------------------------------------------------------------ toasts and cards
   toast(text, iconId) { const n = el('div.toast', {}, iconId ? ico(iconId) : null, el('span', { text })); this.toasts.append(n); while (this.toasts.children.length > 5) this.toasts.firstChild.remove(); this.G.sched.after(readTime(text, 8), () => { n.classList.add('out'); setTimeout(() => n.remove(), 420); }); }
   /** Called by the inventory when something is picked up. Joins repeats together. */

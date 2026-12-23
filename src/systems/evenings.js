@@ -46,14 +46,14 @@ export default {
     return shopWindow(G, 'market', { title: 'Night market', who, greet: rand.pick(SHOPDATA.market.hello.any), tabs: [tab('food', 'Tasty supper on a stick', art.cloche(), [{ name: 'Hot things, cold things and sticky things', note: 'Something different every night', goods: food }]), tab('lights', 'Lanterns', icon('lantern'), [{ name: 'Pretty lights to take home', note: 'A fifth off tonight', goods: lights }]), sellTabFor(G, 'market')] });
   },
   /** The slow one that makes everybody look at the sky. */
-  async song() {
-    const G = this.G, P = G.player, M = G.partner, fig = G.people?.actor?.('fig'), first = this.s.heard !== G.time.day; if (this.busy) return; this.busy = true; G.lock('song'); G.time.hold('song');
+  async song(joined) {
+    const G = this.G, P = G.player, M = G.partner, fig = G.people?.actor?.('fig'), first = this.s.heard !== G.time.day; if (this.busy) return; this.busy = true; if (!joined) await G.mate.along('song', {}, `${P.name} is dancing to Fig’s slow song`, 'em_note'); G.lock('song'); G.time.hold('song'); G.duo.puppet('song');
     try {
       const at = [BANDSTAND.x - 0.5, BANDSTAND.z + 5.9]; M.place(at[0] + 1.1, at[1], -Math.PI / 2, 'out'); P.place(at[0], at[1], Math.PI / 2, 'out'); G.audio.music('lullaby'); G.cam.taken = { x: at[0] + 0.5, y: 1.5, z: at[1] - 0.6, yaw: 0, pitch: 0.12, dist: 7.5 }; G.ui.cutscene(true);
       fig?.say?.(rand.pick(['[happy] This next tune goes nice and slowly, and so should you.', '[excited] This one is for the bears, played with lots of feeling!', '[love] Hush now, my friends. The sky is listening.']), { dur: 2.6 }); fig?.play?.('dance', { dur: 9 }); P.play('happy', { dur: 4.2 }); M.play('happy', { dur: 4.2 }); await G.sched.wait(3); P.emote('note'); await G.sched.wait(1.6); M.say(rand.pick(SKY), { dur: 2.6 });
       const c = G.cam.taken; await G.sched.tween(3, (k) => { c.pitch = 0.12 - 0.3 * k; c.y = 1.5 + 0.9 * k; }); P.play('hug', { dur: 2.4 }); M.play('hug', { dur: 2.4 }); M.emote('heart'); await G.sched.wait(2.2);
       if (first) { this.s.heard = G.time.day; this.s.times++; G.stat('moments'); G.people?.addFriend?.('fig', 10); }
-    } finally { G.cam.release(); G.ui.cutscene(false); G.audio.music(null); G.unlock('song'); G.time.release('song'); this.busy = false; P.idle(); M.idle(); }
+    } finally { G.cam.release(); G.ui.cutscene(false); G.audio.music(null); G.unlock('song'); G.time.release('song'); this.busy = false; P.idle(); M.idle(); G.duo.unpuppet('song'); }
   },
   // ------------------------------------------------------------ a festival of our own
   canHost() { const G = this.G, T = G.time; return (T.year >= 3 || G.state.flags.all) && T.min >= 600 && T.min < 1080 && !G.festivals.today() && this.s.hosted !== T.day && !G.locked; },

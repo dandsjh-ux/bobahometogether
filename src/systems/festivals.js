@@ -48,19 +48,19 @@ export default {
   next() { const T = this.G.time, now = T.season * 14 + T.dayOfSeason; let best = null; for (const f of LIST) { let d = f.season * 14 + f.day - now; if (d < 0 || (d === 0 && T.min >= SHUT)) d += 56; if (!best || d < best.inDays) best = { festival: { id: f.id, name: f.name, host: f.host }, inDays: d }; } if (this.s?.saved?.day > T.day) return { festival: BY[this.s.saved.id], inDays: this.s.saved.day - T.day }; return best; },
   last() { const T = this.G.time, now = T.season * 14 + T.dayOfSeason; let best = null; for (const f of LIST) { const d = (now - (f.season * 14 + f.day) + 56) % 56; if (T.day - d < 1) continue; if (d && (!best || d < best.ago)) best = { id: f.id, ago: d }; } return best; },
   // ------------------------------------------------------------ playing
-  async _run(fn) { if (this.play || Stage.cur) return null; this.play = this.today()?.id || true; try { return await fn(); } finally { this.play = null; this.G.save?.(); } },
-  main() {
+  async _run(fn, ask) { if (this.play || Stage.cur) return null; const f = this.today(); this.play = f?.id || true; try { if (ask) await this.G.mate.along('fest', ask, `${this.G.player.name} is off to ${f.name}!`, 'fest_' + f.id); return await fn(); } finally { this.play = null; this.G.save?.(); } },
+  main(_, joined) {
     const f = this.today(), G = this.G; if (!f) return; return this._run(async () => {
       const again = this.didMain(f), was = this.s.mem[f.id]; if (!again) await G.ui.narrate([{ art: 'fest_' + f.id, title: f.name, text: f.blurb + (was && was.y !== G.time.year && f.def.memory?.(was.m) ? ` Do you remember? Last time, ${f.def.memory(was.m)}.` : '') }]);
       const out = await f.def.main.play(G, this); if (!out) return; const best = this.s.best[f.id] || 0; this.s.best[f.id] = Math.max(best, out.stars); if (out.memory) this.s.mem[f.id] = { y: G.time.year, m: out.memory };
       let pay = 0; if (!again) { this.s.done[f.id] = this.key(f); pay = PAY[out.stars]; G.earn(pay, 'festival'); G.stamp('festivals', f.id); G.stat('festivals'); for (const id in G.state.people?.p || {}) if (id === f.host) G.people.addFriend(id, 20); this.dress(); }
       this.gifts(out.gift, again); await G.ui.card({ title: f.name, art: `<div style="display:flex;gap:10px;justify-content:center">${[1, 2, 3].map((i) => `<span style="width:92px;height:92px;display:block">${STAR(i <= out.stars)}</span>`).join('')}</div>`, text: `${out.line}${pay ? ` You’ve won ${pay} buttons!` : out.stars > best && best ? ' That’s your very best yet!' : ''}`, button: 'Lovely!' }); G.bus.emit('festival', f.id, out.stars); if (!again) G.ui.tip('fest_more', '[excited] There’s lots more to do on the green. Look out for the little signs!');
-    });
+    }, !joined && { w: 'main' });
   },
-  side(i) { const f = this.today(), G = this.G, d = f?.def.sides[i]; if (!d) return; return this._run(async () => { const out = await d.play(G, this); if (!out) return; const k = f.id + '/' + d.id, y = this.key(f), first = this.s.sides[k] !== y; if (first) { this.s.sides[k] = y; G.earn(25, 'festival'); } this.gifts(out.gift, !first); G.ui.toast(out.line, d.icon); }); },
+  side(i, joined) { const f = this.today(), G = this.G, d = f?.def.sides[i]; if (!d) return; return this._run(async () => { const out = await d.play(G, this); if (!out) return; const k = f.id + '/' + d.id, y = this.key(f), first = this.s.sides[k] !== y; if (first) { this.s.sides[k] = y; G.earn(25, 'festival'); } this.gifts(out.gift, !first); G.ui.toast(out.line, d.icon); }, !joined && { w: 'side', i }); },
   gifts(g, again) { if (!g || again) return; for (const k in g) if (g[k] > 0) this.G.add(k, g[k]); },
   /** The quiet moment for two. */
-  us() { const f = this.today(), G = this.G; if (!f) return; return this._run(async () => { const out = await together(G, f, f.def.us, this.s.us[f.id] ? true : false); if (!out) return; this.s.us[f.id] = this.key(f); G.stat('moments'); G.ui.toast('A moment to remember', 'hug'); }); },
+  us(_, joined) { const f = this.today(), G = this.G; if (!f) return; return this._run(async () => { const out = await together(G, f, f.def.us, this.s.us[f.id] ? true : false); if (!out) return; this.s.us[f.id] = this.key(f); G.stat('moments'); G.ui.toast('A moment to remember', 'hug'); }, !joined && { w: 'us' }); },
   // ------------------------------------------------------------ crowns made at the picnic stay on until bedtime
   wear(bear, cols) { (this.s.crown ??= {})[bear] = { cols, d: this.G.time.day }; this._crowns(); },
   _crowns() { for (const k in this.wearing) { this.wearing[k].removeFromParent(); delete this.wearing[k]; } for (const id of ['bo', 'ba']) { const c = this.s.crown?.[id]; if (!c || c.d !== this.G.time.day) continue; const m = crown(c.cols); m.scale.setScalar(1.05); this.G.scene.add(m); this.wearing[id] = m; } },

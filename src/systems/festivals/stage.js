@@ -47,7 +47,7 @@ export class Stage {
     return out;
   }
   _enter() {
-    const G = this.G, W = G.world, P = G.player, Q = G.partner; this.tok = 'stage' + Math.random(); G.time.hold(this.tok);
+    const G = this.G, W = G.world, P = G.player, Q = G.partner; this.tok = 'stage' + Math.random(); G.time.hold(this.tok); G.duo.puppet('stage');
     this.back = { loc: P.loc, x: P.pos.x, z: P.pos.z, f: P.heading, p: { loc: Q.loc, x: Q.pos.x, z: Q.pos.z, f: Q.heading, hidden: Q.hidden, busy: Q.busy }, busy: P.busy, frozen: G.input.frozen, noStick: G.input.noStick };
     this.hide = G.scene.children.filter((o) => o.visible && !o.isLight && !o.isCamera && o !== G.light?.sun?.target && ![...G.actors].some((a) => a.root === o) && !Object.values(W.locs).some((l) => l.group === o));
     const s = G.scene, l = G.light; this.was = { bg: s.background, fog: s.fog && { c: s.fog.color.clone(), near: s.fog.near, far: s.fog.far, density: s.fog.density }, sun: l && { c: l.sun.color.clone(), i: l.sun.intensity, p: l.sun.position.clone(), t: l.sun.target.position.clone(), v: l.sun.visible }, hemi: l && { c: l.hemi.color.clone(), g: l.hemi.groundColor.clone(), i: l.hemi.intensity }, u: Object.fromEntries(['uNight', 'uSnow', 'uWet', 'uSeason', 'uWind'].map((k) => [k, U[k].value])) };
@@ -71,7 +71,7 @@ export class Stage {
     if (G.companion) { G.companion.busy = b.cb || false; if (!b.with && this.bears) G.companion.follow?.(true, true); } delete G.world.locs.festival; dispose(this.group); for (const o of this.hide) o.visible = true;
     const s = G.scene, l = G.light, w = this.was; s.background = w.bg; if (s.fog && w.fog) { s.fog.color.copy(w.fog.c); if (w.fog.density !== undefined) s.fog.density = w.fog.density; else { s.fog.near = w.fog.near; s.fog.far = w.fog.far; } }
     if (l) { l.sun.color.copy(w.sun.c); l.sun.intensity = w.sun.i; l.sun.position.copy(w.sun.p); l.sun.target.position.copy(w.sun.t); l.sun.visible = w.sun.v; l.hemi.color.copy(w.hemi.c); l.hemi.groundColor.copy(w.hemi.g); l.hemi.intensity = w.hemi.i; } for (const k in w.u) U[k].value = w.u[k];
-    G.cam.release(); G.cam.limits(G.world.locs[b.loc]?.camera || null); G.cam.snap(); G.ui.cutscene(false); G.input.frozen = b.frozen; G.input.noStick = b.noStick; if (this.music) G.audio.music(null); G.time.release(this.tok);
+    G.duo.unpuppet('stage'); G.cam.release(); G.cam.limits(G.world.locs[b.loc]?.camera || null); G.cam.snap(); G.ui.cutscene(false); G.input.frozen = b.frozen; G.input.noStick = b.noStick; if (this.music) G.audio.music(null); G.time.release(this.tok);
   }
   /** While the stage is up, the save file keeps the places the bears really came from. */
   static fixSave(G) { const b = Stage.cur?.back; if (!b) return; const P = G.state.bears[G.player.id], Q = G.state.bears[G.partner.id]; Object.assign(P, { x: b.x, z: b.z, face: b.f, loc: b.loc }); Object.assign(Q, { x: b.p.x, z: b.p.z, face: b.p.f, loc: b.p.loc }); }

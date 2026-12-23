@@ -29,7 +29,7 @@ export class Link {
     ws.onmessage = (e) => { if (this.ws !== ws) return; this.heard = Date.now(); let m; try { m = JSON.parse(e.data); } catch { return; } this._get(m); };
     ws.onclose = () => { clearTimeout(slow); if (this.ws === ws) this._again(); }; ws.onerror = () => {};
   }
-  _again() { this.ws = null; if (this.joined) { this.on[other(this.seat)] = false; this._set('lost'); } else if (this.status !== 'moved') this._set('closed'); if (!this.wantOpen) return; const wait = Math.min(8000, 400 * 2 ** this.tries++) * (0.8 + Math.random() * 0.4); clearTimeout(this._re); this._re = setTimeout(() => this.open(), wait); }
+  _again() { this.ws = null; if (this.joined) { this.on[other(this.seat)] = false; this._set('lost'); } else if (this.status !== 'moved') this._set('closed'); if (!this.wantOpen) return; const wait = Math.min(4000, 400 * 2 ** this.tries++) * (0.8 + Math.random() * 0.4); clearTimeout(this._re); this._re = setTimeout(() => this.open(), wait); }
   _set(s) { if (this.status === s) return; this.status = s; this.tell('status', s); }
   close() { this.wantOpen = false; clearTimeout(this._re); clearInterval(this._beat); this.joined = false; const w = this.ws; this.ws = null; w?.close(); this._set('off'); }
   /** Say hello every few seconds. If nothing at all comes back for 12 seconds the wire is dead, even if the browser has not noticed. */
@@ -37,7 +37,7 @@ export class Link {
   // ------------------------------------------------------------ homes
   /** Every home on the server: {list, where}, or {err}. */
   homes() { const a = this._answer('homes', 'homes'); this.send({ t: 'homes' }); return a; }
-  _answer(t, re) { return new Promise((res) => { const done = (m) => { a(); b(); c(); clearTimeout(T); res(m); }, a = this.hear(t, done), b = this.hear('err', (m) => { if (!m.re || m.re === re) done({ err: m.code }); }), c = this.hear('status', (s) => { if (s === 'closed' || s === 'lost') done({ err: 'closed' }); }), T = setTimeout(() => done({ err: 'closed' }), 15000); }); }
+  _answer(t, re, ask) { return new Promise((res) => { const done = (m) => { a(); b(); c(); clearTimeout(T); res(m); }, a = this.hear(t, done), b = this.hear('err', (m) => { if (!m.re || m.re === re) done({ err: m.code }); }), c = this.hear('status', (s) => { if (s === 'closed' || s === 'lost') done({ err: 'closed' }); }), T = setTimeout(() => done({ err: 'closed' }), 15000); ask?.(); }); }
   /** Make a home from a fresh world, or bring back one the server has lost (code and uid given). */
   async create(doc, seat, back) { this.seat = seat; this.send({ t: 'create', doc, seat, sid: this.sid, page: this.page, code: back?.code, uid: back?.uid }); return this._first(this._answer('home', 'create')); }
   async join(code, seat, take) { this._recall(code, seat); this.code = code; this.seat = seat; this._take = take; const a = this._answer('home', 'join'); this._join(); return this._first(a); }
@@ -53,7 +53,9 @@ export class Link {
       case 'home': this._home(m); break; case 'ops': this._ops(m); break; case 'ack': this._ack(m); break;
       case 'seats': Object.assign(this.on, m.on); this.leader = m.leader; this.used = m.used; this.prog = m.prog || {}; break; case 'prog': (this.prog ??= {})[m.seat] = m.at; break; case 'pong': this.lag = this.lag ? this.lag * 0.7 + (Date.now() - m.at) * 0.3 : Date.now() - m.at; break;
       case 'saved': this.savedOK = m.ok; this.savedRev = m.rev; break; case 'want': this.send({ t: 'join', code: this.code, seat: this.seat, sid: this.sid, page: this.page, uid: this.uid, epoch: this.epoch, rev: this.rev, seq: this.seq - this.fly.length, doc: this.base, asked: true, take: this._take || undefined }); break;
-      case 'err': if (m.code === 'moved') { this.wantOpen = false; this.joined = false; clearInterval(this._beat); this._set('moved'); } else if (m.code === 'taken' && this.joined) { this._take = true; setTimeout(() => this._join(), 1500); } break;
+      case 'err': if (m.code === 'moved') { this.wantOpen = false; this.joined = false; clearInterval(this._beat); this._set('moved'); } else if (m.code === 'taken' && this.joined) { this._take = true; setTimeout(() => this._join(), 1500); }
+        // The server has lost this home (a new tablet, or its files were cleared) while we were playing: put it back from here. If the other device was quicker, just come in.
+        else if (this.joined && m.code === 'none' && m.re === 'join' && this.base && !this.paused) { const doc = this.world(); setTimeout(() => this.send({ t: 'create', doc, seat: this.seat, sid: this.sid, page: this.page, code: this.code, uid: this.uid }), this.seat === 'bo' ? 200 : 1800); } else if (this.joined && m.re === 'create') setTimeout(() => this._join(), 1500); break;
       case 'bye': case 'reset': break;
     } this.tell(m.t, m);
   }

@@ -47640,7 +47640,7 @@ void main() {
         while (this.busy || G6.locked) await G6.sched.wait(0.5);
         const t = this._tips.shift(), p2 = G6.partner;
         const near3 = p2?.visible && !p2.remote && Math.hypot(p2.pos.x - G6.player.pos.x, p2.pos.z - G6.player.pos.z) < 9;
-        await this.bubble(near3 ? p2 : G6.player, t.text, { kind: near3 ? "tip" : "think", dur: t.dur, name: near3 ? p2.name : void 0 });
+        await this.bubble(near3 ? p2 : G6.player, t.text, { kind: near3 ? "tip" : "think", local: true, dur: t.dur, name: near3 ? p2.name : void 0 });
         await G6.sched.wait(0.6);
       }
       this._tipping = false;
@@ -69406,6 +69406,7 @@ void main() {
       const rec = await this.choose();
       G6.companion.busy = false;
       if (!rec) return;
+      if (!this.box) return G6.ui.toast(`${B4.name} has just given one of them a home!`, "heart");
       this.box.removeFromParent();
       this.box = null;
       G6.world.removeSpot("stray");
@@ -71247,7 +71248,7 @@ void main() {
     }
     async mount(b) {
       const G6 = this.G, P7 = G6.player, a = b.actor;
-      if (this.on || !a) return;
+      if (this.on || !a || b.held === "them") return;
       this.waiting = null;
       b.hold("ride");
       a.stop();
@@ -71266,6 +71267,7 @@ void main() {
       G6.unlock("mount");
       this._seat(P7, b);
       this.on = { b, a, sp: P7.speed, mul: G6.speedMul || 1, d: G6.cam.want.dist };
+      G6.duo.mount = { b: b.rec.id };
       G6.speedMul = this.on.mul * UPS;
       P7.speed = 7.4;
       G6.cam.want.dist = Math.min(14, Math.max(G6.cam.want.dist, 10.5));
@@ -71274,7 +71276,7 @@ void main() {
       G6.bus.emit("ride", b.rec.id);
       G6.ui.tip("ride", "Trot through the ring to jump. Your big button hops you off.");
       const M5 = G6.partner, o = this.ponies().find((q2) => q2 !== b && q2.actor && !q2.held && !q2.rec.sulk && q2.st !== "in");
-      if (o && M5.loc === "out" && !M5.hidden && M5.distTo(P7) < 16) this._mateUp(o);
+      if (o && !M5.remote && M5.loc === "out" && !M5.hidden && M5.distTo(P7) < 16) this._mateUp(o);
     }
     async _mateUp(b) {
       const G6 = this.G, M5 = G6.partner, a = b.actor;
@@ -71307,6 +71309,7 @@ void main() {
       const o = this.on, G6 = this.G;
       if (!o) return;
       this.on = null;
+      G6.duo.mount = null;
       this.jump = null;
       this.course = null;
       const P7 = G6.bears.bo.keepAnim && G6.bears.bo.lift > 0 && G6.bears.bo !== G6.partner ? G6.bears.bo : G6.player, down = (bear2, b, side) => {
@@ -71366,6 +71369,7 @@ void main() {
       const G6 = this.G, P7 = G6.player;
       if (this.waiting && Math.random() < dt) this._checkWait();
       this._hop(dt);
+      this._theirs();
       if (this.carting) return this._drive(dt);
       const o = this.on;
       if (!o) return;
@@ -71408,6 +71412,76 @@ void main() {
         m.a.heading = M5.heading;
         m.a.vel = M5.vel;
         m.a._moved = true;
+      }
+    }
+    /** What the other player is riding: their pony, or the cart, goes where their bear goes. */
+    _theirs() {
+      const G6 = this.G, D6 = G6.duo, R6 = D6.live && !D6.puppets.size && !this.carting ? D6.ride : null, T6 = this.them, M5 = G6.partner;
+      if (T6 && (!R6 || R6.b !== T6.b.rec.id || !!R6.c !== T6.c)) {
+        this.them = null;
+        const b = T6.b, a2 = b.actor;
+        if (a2) {
+          a2.lift = 0;
+          a2.ghost = false;
+          if (b.held === "them") {
+            b.release();
+            b.settle();
+          }
+        }
+        if (T6.c) this.parked();
+      }
+      if (!R6 || !M5.root) return;
+      if (!this.them) {
+        const b = this.sys.herd.get(R6.b);
+        if (!b || b === this.on?.b) return;
+        if (this.mate?.b === b) return;
+        if (!b.actor) b.make();
+        if (!b.actor) return;
+        b.hold("them");
+        b.actor.stop();
+        b.actor.ghost = true;
+        b.actor.hidden = false;
+        this._saddle(b);
+        this.them = { b, c: !!R6.c };
+        if (R6.c) {
+          G6.world.removeSpot("an-cart");
+          G6.world.grid.unblock("an-cart");
+        }
+      }
+      const a = this.them.b.actor, h = M5.heading, s = Math.sin(h), k2 = Math.cos(h);
+      a._moved = true;
+      a.vel = M5.vel;
+      a.heading = h;
+      if (!this.them.c) {
+        a.pos.x = M5.pos.x;
+        a.pos.z = M5.pos.z;
+        a.lift = Math.max(0, M5.lift - this.back(this.them.b) - 0.06);
+        return;
+      }
+      const x = M5.pos.x + s * 0.14, z = M5.pos.z + k2 * 0.14, d = Math.hypot(x - this.cart.position.x, z - this.cart.position.z);
+      this.cart.position.set(x, G6.world.height(x, z, "out"), z);
+      this.cart.rotation.y = h;
+      this.troll = (this.troll || 0) + Math.min(1, d) / 0.42;
+      for (const w of this.cart.userData.wheels) w.rotation.x = this.troll;
+      a.pos.x = x + s * 1.75;
+      a.pos.z = z + k2 * 1.75;
+      a.vel = d > 0.01 ? 4 : 0;
+    }
+    /** The cart now stands wherever the world says. */
+    parked() {
+      const s = this.sys.s;
+      if (this.carting || this.them?.c || !s.tack.cart) return;
+      if (this.cartPony) {
+        const b = this.cartPony;
+        this.cartPony = null;
+        if (b.actor) b.actor.ghost = false;
+        b.release();
+        b.settle();
+      }
+      this.parkCart();
+      if (s.cartAt === "village") {
+        const b = this.ponies().find((q2) => !q2.held);
+        if (b) this._hitch(b);
       }
     }
     /** Small jumps: run or ride at a pole and you sail over it. */
@@ -71478,7 +71552,7 @@ void main() {
       this.cart.position.set(p2.x, G6.world.height(p2.x, p2.z, "out"), p2.z);
       this.cart.rotation.y = p2.a;
       G6.world.grid.block("an-cart", { x: p2.x, z: p2.z, w: 1.4, d: 1.5, a: p2.a });
-      G6.world.addSpot({ id: "an-cart", x: p2.x, z: p2.z, r: 2.1, h: 1, icon: "paw", when: () => !this.on && !this.carting, label: at5 === "home" ? "Cart to the village" : "Cart home", act: () => this.trip(at5 === "home" ? "village" : "home") });
+      G6.world.addSpot({ id: "an-cart", x: p2.x, z: p2.z, r: 2.1, h: 1, icon: "paw", when: () => !this.on && !this.carting && !this.going, label: at5 === "home" ? "Cart to the village" : "Cart home", act: () => this.trip(at5 === "home" ? "village" : "home") });
     }
     _bringHome() {
       const s = this.sys.s;
@@ -71505,9 +71579,9 @@ void main() {
       a.settle();
       this.cartPony = b;
     }
-    async trip(to) {
+    async trip(to, joined) {
       const G6 = this.G, P7 = G6.player, M5 = G6.partner;
-      if (this.carting) return;
+      if (this.carting || this.going || this.them?.c) return;
       const b = this.cartPony || this.ponies().find((q2) => !q2.rec.sulk && (!q2.held || q2.held === "wait"));
       if (!b) {
         P7.say(this.ponies().length ? "[sad] Our pony is feeling far too grumpy today." : "[think] A cart needs a pony to pull it, and Alder has two.");
@@ -71518,8 +71592,17 @@ void main() {
         return;
       }
       if (this.waiting === b) this.waiting = null;
+      if (this.on) this.off(true);
+      let both3 = joined || M5.loc === "out" && !M5.hidden && (M5.distTo(P7) < 26 || G6.companion?.with);
+      if (both3 && G6.duo.live && !joined) {
+        this.going = true;
+        both3 = await G6.mate.along("cart", { to }, `${P7.name} is taking the cart ${to === "village" ? "to the village" : "home"}`, "paw");
+        this.going = false;
+      }
       G6.lock("cart");
-      const both3 = M5.loc === "out" && !M5.hidden && (M5.distTo(P7) < 26 || G6.companion?.with), pts = (to === "village" ? ROAD : [...ROAD].reverse()).map(([x, z]) => new Vector3(x, 0, z));
+      if (both3) G6.duo.puppet("cart");
+      else G6.duo.mount = { b: b.rec.id, c: 1 };
+      const pts = (to === "village" ? ROAD : [...ROAD].reverse()).map(([x, z]) => new Vector3(x, 0, z));
       const curve3 = new CatmullRomCurve3(pts, false, "centripetal"), L6 = curve3.getLength();
       G6.world.grid.unblock("an-cart");
       G6.world.removeSpot("an-cart");
@@ -71543,6 +71626,7 @@ void main() {
       this.skip = el("button.btn.plain.an-skip", { text: "Trot on", onclick: () => {
         if (this.carting) this.carting.fast = 4;
         this.skip.remove();
+        if (this.carting?.both) G6.duo.send("trot", 1);
       } });
       G6.ui.root.append(this.skip);
       G6.audio.sfx("pony");
@@ -71577,8 +71661,9 @@ void main() {
         q2._moved = false;
       };
       if (C12.both) {
-        sit(P7, 0.3);
-        sit(M5, -0.3);
+        const k22 = G6.duo.on && P7.id === "ba" ? -0.3 : 0.3;
+        sit(P7, k22);
+        sit(M5, -k22);
       } else sit(P7, 0);
       const side = C12.to === "village" ? 1 : -1;
       G6.cam.taken = { x: V3.x + s * 0.8, y: c.position.y + 1.05, z: V3.z + k2 * 0.8, yaw: side * 0.5 + Math.sin(C12.d / C12.L * 3) * 0.35 * side, pitch: 0.34, dist: 7.6 };
@@ -71605,13 +71690,15 @@ void main() {
       this.parkCart();
       this.cart.rotation.y = PARK[C12.to].a;
       const p2 = PARK[C12.to], z = C12.to === "home" ? 31.6 : 31.4;
-      for (const [q2, dx] of C12.both ? [[P7, 0], [M5, -1.3]] : [[P7, 0]]) {
+      for (const [q2, dx] of C12.both ? G6.duo.on && P7.id === "ba" ? [[P7, -1.3], [M5, 0]] : [[P7, 0], [M5, -1.3]] : [[P7, 0]]) {
         q2.keepAnim = false;
         q2.lift = 0;
         q2.idle();
         const f = G6.world.grid.nearestFree(p2.x + dx, z, 5) || { x: p2.x + dx, z };
         q2.place(f.x, f.z, 0);
       }
+      G6.duo.mount = null;
+      G6.duo.unpuppet("cart");
       if (C12.both) M5.busy = null;
       if (C12.to === "village") this._hitch(C12.b);
       else {
@@ -81635,6 +81722,7 @@ void main() {
       const G6 = this.G, W12 = G6.world, P7 = G6.player, Q2 = G6.partner;
       this.tok = "stage" + Math.random();
       G6.time.hold(this.tok);
+      G6.duo.puppet("stage");
       this.back = { loc: P7.loc, x: P7.pos.x, z: P7.pos.z, f: P7.heading, p: { loc: Q2.loc, x: Q2.pos.x, z: Q2.pos.z, f: Q2.heading, hidden: Q2.hidden, busy: Q2.busy }, busy: P7.busy, frozen: G6.input.frozen, noStick: G6.input.noStick };
       this.hide = G6.scene.children.filter((o) => o.visible && !o.isLight && !o.isCamera && o !== G6.light?.sun?.target && ![...G6.actors].some((a) => a.root === o) && !Object.values(W12.locs).some((l3) => l3.group === o));
       const s = G6.scene, l2 = G6.light;
@@ -81747,6 +81835,7 @@ void main() {
         l2.hemi.intensity = w.hemi.i;
       }
       for (const k2 in w.u) U[k2].value = w.u[k2];
+      G6.duo.unpuppet("stage");
       G6.cam.release();
       G6.cam.limits(G6.world.locs[b.loc]?.camera || null);
       G6.cam.snap();
@@ -85149,17 +85238,19 @@ void main() {
       return best;
     },
     // ------------------------------------------------------------ playing
-    async _run(fn) {
+    async _run(fn, ask) {
       if (this.play || Stage2.cur) return null;
-      this.play = this.today()?.id || true;
+      const f = this.today();
+      this.play = f?.id || true;
       try {
+        if (ask) await this.G.mate.along("fest", ask, `${this.G.player.name} is off to ${f.name}!`, "fest_" + f.id);
         return await fn();
       } finally {
         this.play = null;
         this.G.save?.();
       }
     },
-    main() {
+    main(_, joined) {
       const f = this.today(), G6 = this.G;
       if (!f) return;
       return this._run(async () => {
@@ -85184,9 +85275,9 @@ void main() {
         await G6.ui.card({ title: f.name, art: `<div style="display:flex;gap:10px;justify-content:center">${[1, 2, 3].map((i) => `<span style="width:92px;height:92px;display:block">${STAR(i <= out.stars)}</span>`).join("")}</div>`, text: `${out.line}${pay ? ` You’ve won ${pay} buttons!` : out.stars > best && best ? " That’s your very best yet!" : ""}`, button: "Lovely!" });
         G6.bus.emit("festival", f.id, out.stars);
         if (!again) G6.ui.tip("fest_more", "[excited] There’s lots more to do on the green. Look out for the little signs!");
-      });
+      }, !joined && { w: "main" });
     },
-    side(i) {
+    side(i, joined) {
       const f = this.today(), G6 = this.G, d = f?.def.sides[i];
       if (!d) return;
       return this._run(async () => {
@@ -85199,14 +85290,14 @@ void main() {
         }
         this.gifts(out.gift, !first);
         G6.ui.toast(out.line, d.icon);
-      });
+      }, !joined && { w: "side", i });
     },
     gifts(g, again) {
       if (!g || again) return;
       for (const k2 in g) if (g[k2] > 0) this.G.add(k2, g[k2]);
     },
     /** The quiet moment for two. */
-    us() {
+    us(_, joined) {
       const f = this.today(), G6 = this.G;
       if (!f) return;
       return this._run(async () => {
@@ -85215,7 +85306,7 @@ void main() {
         this.s.us[f.id] = this.key(f);
         G6.stat("moments");
         G6.ui.toast("A moment to remember", "hug");
-      });
+      }, !joined && { w: "us" });
     },
     // ------------------------------------------------------------ crowns made at the picnic stay on until bedtime
     wear(bear2, cols2) {
@@ -85891,12 +85982,14 @@ void main() {
       return shopWindow(G6, "market", { title: "Night market", who: who2, greet: rand.pick(SHOPDATA.market.hello.any), tabs: [tab("food", "Tasty supper on a stick", art.cloche(), [{ name: "Hot things, cold things and sticky things", note: "Something different every night", goods: food }]), tab("lights", "Lanterns", icon("lantern"), [{ name: "Pretty lights to take home", note: "A fifth off tonight", goods: lights }]), sellTabFor(G6, "market")] });
     },
     /** The slow one that makes everybody look at the sky. */
-    async song() {
+    async song(joined) {
       const G6 = this.G, P7 = G6.player, M5 = G6.partner, fig = G6.people?.actor?.("fig"), first = this.s.heard !== G6.time.day;
       if (this.busy) return;
       this.busy = true;
+      if (!joined) await G6.mate.along("song", {}, `${P7.name} is dancing to Fig’s slow song`, "em_note");
       G6.lock("song");
       G6.time.hold("song");
+      G6.duo.puppet("song");
       try {
         const at5 = [BANDSTAND.x - 0.5, BANDSTAND.z + 5.9];
         M5.place(at5[0] + 1.1, at5[1], -Math.PI / 2, "out");
@@ -85936,6 +86029,7 @@ void main() {
         this.busy = false;
         P7.idle();
         M5.idle();
+        G6.duo.unpuppet("song");
       }
     },
     // ------------------------------------------------------------ a festival of our own
@@ -86471,6 +86565,11 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
       });
     },
     async all() {
+      const L6 = this.G.duo.link;
+      if (L6) {
+        const m = await L6._answer("pics", "pics", () => L6.send({ t: "pics" }));
+        return (m.list || []).map((p2) => ({ ...p2, url: `pic/${L6.code}/${p2.id}.jpg` }));
+      }
       if (this.G.test) return [...this.mem];
       try {
         return (await this._op("readonly", (s) => s.getAll())).sort((a, b) => a.id - b.id);
@@ -86479,6 +86578,12 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
       }
     },
     async put(p2) {
+      const L6 = this.G.duo.link;
+      if (L6) {
+        p2.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        L6.send({ t: "pic", id: p2.id, url: p2.url, kind: p2.kind, caption: p2.caption, day: p2.day });
+        return p2;
+      }
       p2.id ??= Date.now() + Math.random();
       if (this.G.test) {
         this.mem = this.mem.filter((q2) => q2.id !== p2.id).concat(p2);
@@ -86494,6 +86599,7 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
       return p2;
     },
     async remove(id) {
+      if (this.G.duo.link) return void this.G.duo.link.send({ t: "unpic", id });
       this.mem = this.mem.filter((q2) => q2.id !== id);
       if (!this.G.test) try {
         await this._op("readwrite", (s) => s.delete(id));
@@ -86529,7 +86635,7 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
     },
     minute(G6) {
       const T6 = G6.time, p2 = Math.floor((T6.day - 1) / 14), P7 = G6.player;
-      if (this.s.period >= p2 || T6.hour < 8 || T6.hour > 17 || T6.wet || P7.loc !== "out" || G6.locked || G6.cam.taken || G6.renderOverride || Math.hypot(P7.pos.x - COTTAGE.x, P7.pos.z - COTTAGE.z) > 34) return;
+      if (this.s.period >= p2 || T6.hour < (G6.duo.lead ? 8 : 12) || T6.hour > 17 || T6.wet || P7.loc !== "out" || G6.locked || G6.cam.taken || G6.renderOverride || Math.hypot(P7.pos.x - COTTAGE.x, P7.pos.z - COTTAGE.z) > 34) return;
       this.s.period = p2;
       const c = G6.camera, pos = c.position.clone(), q2 = c.quaternion.clone();
       c.position.set(41, 21, 53);
@@ -86561,6 +86667,7 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
       const duo = Q2.visible !== false && Q2.loc === P7.loc && Q2.distTo(P7) < 16;
       P7.stop();
       if (duo) {
+        G6.duo.puppet("photo");
         Q2.stop();
         Q2.busy = "photo";
         if (G6.companion) G6.companion.busy = true;
@@ -86730,6 +86837,7 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
       G6.ui.cutscene(false);
       G6.time.release("photo");
       G6.unlock("photo");
+      G6.duo.unpuppet("photo");
       G6.save();
     },
     async _compose(raw2, frame, cap2) {
@@ -87398,6 +87506,8 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
       G6.buildings?.farm?.();
     });
     if (has3(/^animals\.(list|hives|trough|pets|call)/)) run("animals", () => animals(G6, has3));
+    if (has3(/^animals\.(cartAt|tack)/)) run("cart", () => G6.animals?.ride?.parked());
+    if (has3(/^animals\.tack/)) run("tack", () => G6.animals?.ride?.dress());
     if (has3(/^post\.box/)) run("post", () => G6.bus.emit("post"));
     if (has3(/^forage\./)) run("forage", () => {
       const F5 = G6.forage;
@@ -87545,7 +87655,7 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
   var cmp = (a, b) => (a?.[0] ?? -1) - (b?.[0] ?? -1) || (a?.[1] ?? -1) - (b?.[1] ?? -1);
   var CSS2 = `#string{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(255,247,232,.72);pointer-events:auto;opacity:0;transition:opacity .4s}#string.on{opacity:1}#string .felt{max-width:560px;padding:26px 34px 28px;text-align:center}#string .big{width:110px;height:110px;margin:0 auto 6px;animation:sway 2.4s ease-in-out infinite alternate}@keyframes sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}#string h2{font-size:30px;color:var(--berry)}#string p{font-size:20px;line-height:1.4;margin:10px 0 0}#string .btn{margin-top:18px}
 .both{display:inline-flex;gap:7px;align-items:center;vertical-align:middle}.both i{width:38px;height:38px;border-radius:50%;background:var(--cream2);border:3px solid var(--cream3);display:block;opacity:.5;filter:grayscale(1);transition:.25s;font-style:normal}.both i .ico{display:block;width:100%;height:100%}.both i.on{opacity:1;filter:none;border-color:var(--leaf);background:#eaf6dd;transform:scale(1.08)}
-#waitchip{left:50%;bottom:calc(136px + var(--safeB));transform:translateX(-50%);z-index:32;padding:10px 22px;display:flex;gap:14px;align-items:center;font:700 20px/1.2 'Baloo 2';pointer-events:auto;max-width:min(760px,80vw);animation:pop .3s}#waitchip .btn{min-height:56px;white-space:nowrap;flex:none}#waitchip>.ico{width:44px;height:44px;flex:none}
+#waitchip{left:0;right:0;margin:0 auto;width:fit-content;bottom:calc(136px + var(--safeB));z-index:32;padding:10px 22px;display:flex;gap:14px;align-items:center;font:700 20px/1.2 'Baloo 2';pointer-events:auto;max-width:min(760px,80vw);animation:pop .3s}#waitchip .btn{min-height:56px;white-space:nowrap;flex:none}#waitchip>.ico{width:44px;height:44px;flex:none}
 #say .go .both{margin-right:12px}#say .go .both i{width:32px;height:32px}#mate .on{position:absolute;right:2px;top:2px;width:22px;height:22px;border-radius:50%;border:4px solid #fffdf6;background:#b9a99a}#mate.live .on{background:#7cc455}#mate .bed{position:absolute;left:-6px;top:-4px;width:36px;height:36px}`;
   var Duo = class {
     static defaults() {
@@ -88014,6 +88124,14 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
       if (!D6.on) return;
       D6.hear("love", (d) => this._asked(d));
       D6.hear("snack", (d) => this._fed(d));
+      D6.hear("along", (d) => this._along(d));
+      D6.hear("trot", () => {
+        const R6 = G6.animals.ride;
+        if (R6.carting) {
+          R6.carting.fast = 4;
+          R6.skip?.remove();
+        }
+      });
       D6.hear("push", (d) => this._push(d));
       D6.hear("call", () => {
         G6.ui.toast(`${D6.name} is calling you over!`, D6.them);
@@ -88023,6 +88141,10 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
       D6.hear("far", (t) => G6.ui.toast(`${D6.name}: ${t}`, "talk"));
       G6.bus.on("together", (on) => {
         if (!on && this.asking) this.asking = null;
+        if (!on && this.come) {
+          this.come.chip.remove();
+          this.come = null;
+        }
       });
     },
     /** Free to answer a hug? */
@@ -88084,6 +88206,70 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
     },
     // ------------------------------------------------------------ hugs and other kindnesses
     /** Ask first, so that nobody is hugged while they are cooking. Then walk over, and both bears do it at the same moment. */
+    // ------------------------------------------------------------ doing something big together: a festival, the cart, a dance
+    /** Ask the other player to come along. True if they do: then their device starts the same thing at the same moment. */
+    async along(kind, data, text2, ic, secs = 10) {
+      const G6 = this.G, D6 = G6.duo;
+      if (!D6.live || D6.puppets.size || this.inv) return false;
+      const n2 = this.inv = { id: Math.random().toString(36).slice(2, 8), kind };
+      D6.send("along", { s: "ask", id: n2.id, kind, data, text: text2, ic });
+      G6.lock("along");
+      const chip2 = D6.chip(`Is ${D6.name} coming too?`, ico(D6.them), { text: "Go alone", act: () => {
+        n2.ans = "no";
+      } });
+      try {
+        let t = 0;
+        while (!n2.ans && D6.live && (t += 0.05) < secs) await G6.sched.wait(0.05);
+      } finally {
+        chip2.remove();
+        G6.unlock("along");
+        this.inv = null;
+      }
+      if (n2.ans !== "yes") {
+        D6.send("along", { s: "end", id: n2.id });
+        if (n2.ans === "busy") G6.ui.toast(`${D6.name} is a bit busy just now`, D6.them);
+        return false;
+      }
+      return true;
+    },
+    _along(d) {
+      const G6 = this.G, D6 = G6.duo, n2 = this.inv, go2 = { fest: (q2) => G6.festivals[q2.w](q2.i, true), cart: (q2) => G6.animals.ride.trip(q2.to, true), song: () => G6.evenings.song(true) }[d.kind], end = () => {
+        this.come?.chip.remove();
+        this.come = null;
+      };
+      if (d.s === "yes" || d.s === "busy" || d.s === "no") {
+        if (n2?.id === d.id) n2.ans = d.s;
+        return;
+      }
+      if (d.s === "end") {
+        if (this.come?.id === d.id) end();
+        return;
+      }
+      if (n2) {
+        if (n2.kind === d.kind) {
+          D6.send("along", { s: "yes", id: d.id });
+          n2.ans = "yes";
+        } else D6.send("along", { s: "busy", id: d.id });
+        return;
+      }
+      if (!go2 || !this.free) return D6.send("along", { s: "busy", id: d.id });
+      end();
+      G6.audio.sfx("bell", { vol: 0.7 });
+      const c = this.come = { id: d.id };
+      c.chip = D6.chip(d.text, ico(d.ic), { text: "Not now", act: () => {
+        end();
+        D6.send("along", { s: "no", id: d.id });
+      } });
+      c.chip.append(el("button.btn", { text: "Come along!", onclick: () => {
+        if (this.come !== c) return;
+        end();
+        if (!this.free) return D6.send("along", { s: "busy", id: d.id });
+        D6.send("along", { s: "yes", id: d.id });
+        G6.farm?.cancel?.();
+        G6.player.stop();
+        go2(d.data || {});
+      } }));
+    },
     async love(kind) {
       const G6 = this.G, D6 = G6.duo, P7 = G6.player, p2 = G6.partner;
       if (this.asking || !D6.live) return;
@@ -89202,7 +89388,7 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
               T6.sfx("tap");
               for (const q2 of T6.foot.children) q2.classList.toggle("on", q2 === b);
               if (s.sat) sit();
-            } }, el("span.ico", { html: icon({ bramble: "sickle", stone: "hammer", grass: "grass", log: "axe" }[id]) }), name);
+            } }, el("span.ico", { html: icon({ bramble: "sickle", stone: "hammer", grass: "flower", log: "axe" }[id]) }), name);
             return b;
           }));
         }
@@ -89519,9 +89705,9 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
       this.play = this.def.make(this) || {};
     }
     tick(dt) {
-      const live = this.G.duo.live;
-      if (!live !== !!this.gap) {
-        if (live) {
+      const live = this.G.duo.live, gap = !live && !this.G.duo.down;
+      if (gap !== !!this.gap) {
+        if (!gap) {
           this.gap.remove();
           this.gap = null;
         } else {
@@ -90003,7 +90189,7 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
     { id: "muddle", on: "cook", test: (G6, id) => id === "muddle", text: "[laugh] It wobbles! Nori would adore it, so let us keep it safe." },
     { id: "fest", on: "awake", test: (G6) => [6, 12].includes(G6.time.dayOfSeason), text: "[excited] There is a festival tomorrow! It starts at ten o’clock, on the village green." },
     { id: "games", on: "chat", test: (G6) => G6.time.day >= 2, text: "[happy] Our neighbours have games for us to play. The village board says who and when." },
-    { id: "swap", after: 1500, text: "[wink] Would you like to be me for a while? Just tap my picture." }
+    { id: "swap", after: 900, text: "[wink] There are seven games for two. Tap your partner’s picture and choose “Play a game”." }
   ];
 
   // src/systems/story.js
@@ -90775,7 +90961,7 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
       if (st2 === "free") {
         const T6 = G6.state.tips;
         T6._t = (T6._t || 0) + d;
-        for (const t of TIPS) if (t.after && T6._t > t.after && !(t.id === "swap" && G6.duo.on) && !G6.state.tips[t.id] && !G6.locked && !G6.ui.busy) {
+        for (const t of TIPS) if (t.after && T6._t > t.after && (t.id !== "swap" || G6.duo.on) && !G6.state.tips[t.id] && !G6.locked && !G6.ui.busy) {
           G6.ui.tip(t.id, t.text);
           break;
         }
@@ -91171,7 +91357,33 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
         { id: "help", label: "How to play", icon: "question", render: (b) => b.append(this._help()) }
       ] });
     },
+    /** Two players: the home lives on the server, so this page is about that. */
+    async _savesDuo(b) {
+      const G6 = this.G, L6 = G6.duo.link, D6 = G6.duo, R6 = (i, t, x, btn2) => el("div.row", {}, ico(i, "pic"), el("div.grow", {}, el("b", { text: t }), el("small", { text: x })), btn2 || null), ok2 = L6.savedOK !== false;
+      b.append(R6("save", ok2 ? "Everything is safe" : "The tablet can’t save just now", ok2 ? "Your home is kept on the tablet that runs the game, a moment after anything happens. This device keeps a spare copy too, just in case." : "It may be full. Please make some room on it. This device is keeping a copy meanwhile."), R6("home", `Our home is called ${L6.code}`, "Pick it at the front door to come back. If the tablet is switched off, the game waits and then carries on.", el("button.btn.small.plain", { onclick: () => {
+        G6.save(true);
+        D6.capture();
+        D6.quit = true;
+        L6.settled().then(() => {
+          L6.leave();
+          location.reload();
+        });
+        setTimeout(() => location.reload(), 2500);
+      } }, "Front door")), R6("download", "Keep a copy", "Saves your whole valley in a little file, to put away somewhere safe.", el("button.btn.small", { onclick: () => this.download() }, "Download")), R6("upload", "Open a copy", "Swaps this home for one that is kept in a file, for both of you.", el("button.btn.small.plain", { onclick: () => this.upload() }, "Choose file")));
+      const list3 = el("div");
+      b.append(el("h3", { text: "Go back to an earlier morning", style: { margin: "18px 0 10px" } }), list3);
+      const m = await L6._answer("days", "days", () => L6.send({ t: "days" })), days = (m.list || []).filter((q2) => q2.day !== G6.time.day);
+      if (!days.length) return list3.append(el("p", { text: "A copy is kept each morning for the last 14 days. The first one comes tomorrow." }));
+      list3.append(el("div.grid", { style: { "--tile": "150px" } }, days.map((q2) => el("button.tile", { onclick: async () => {
+        if (await G6.ui.ask("Go back to this morning?", `Your home will go back to day ${q2.day} for both of you, and anything that happened after that will be replaced.`, [{ id: true, text: "Go back" }, { id: false, text: "Keep playing", kind: "plain" }])) {
+          D6.capture();
+          await L6.settled();
+          L6.send({ t: "day", day: q2.day });
+        }
+      } }, el("span.pic", { html: icon("season" + Math.floor((q2.day - 1) / 14) % 4) }), el("span", { text: `Day ${q2.day}` })))));
+    },
     async _saves(b, w) {
+      if (this.G.duo.on) return this._savesDuo(b);
       const G6 = this.G, st2 = G6.state;
       b.append(el("div.row", {}, ico("save", "pic"), el("div.grow", {}, el("b", { text: "Your game saves by itself, on this device" }), el("small", { text: st2.started ? `It saves every ten seconds, every night and whenever you leave. Last saved ${when(st2.last)}.` : "Saving will start once the story begins." }))), el("div.row", {}, ico("download", "pic"), el("div.grow", {}, el("b", { text: "Keep a copy" }), el("small", { text: "Saves your whole valley in a little file, which is handy before you change tablets." })), el("button.btn.small", { disabled: !st2.started, onclick: () => this.download() }, "Download")), el("div.row", {}, ico("upload", "pic"), el("div.grow", {}, el("b", { text: "Open a copy" }), el("small", { text: "Swaps the game on this device for one that is kept in a file." })), el("button.btn.small.plain", { onclick: () => this.upload() }, "Choose file")));
       const list3 = el("div");
@@ -91208,7 +91420,7 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
         try {
           const o = JSON.parse(await i.files[0].text());
           if (o.game !== "bobahome" || !o.state?.time?.day || !o.state.bears) throw new Error("not a save");
-          if (await G6.ui.ask("Open this copy?", `This one is from day ${o.state.time.day}, with ${o.state.buttons} buttons, and it will replace the game on this device.`, [{ id: true, text: "Open it" }, { id: false, text: "Cancel", kind: "plain" }])) this.replace(o.state);
+          if (await G6.ui.ask("Open this copy?", `This one is from day ${o.state.time.day}, with ${o.state.buttons} buttons, and it will replace ${G6.duo.on ? "this home for both of you" : "the game on this device"}.`, [{ id: true, text: "Open it" }, { id: false, text: "Cancel", kind: "plain" }])) this.replace(o.state);
         } catch {
           G6.ui.toast("Oh dear, that file isn’t a Bo and Ba game", "cross");
         }
@@ -91218,6 +91430,10 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
     /** Put another state in place and start afresh with it. */
     replace(state) {
       const G6 = this.G;
+      if (G6.duo.on) {
+        G6.duo.capture();
+        return void G6.duo.link.settled().then(() => G6.duo.link.send({ t: "replace", doc: migrate({ ...newState(), ...state }) }));
+      }
       G6._write = () => true;
       Save.write(migrate({ ...newState(), ...state }));
       location.reload();
@@ -91235,7 +91451,7 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
     },
     _help() {
       const t = this.G.touch, R6 = (i, h, x) => el("div.row", {}, ico(i, "pic"), el("div.grow", {}, el("b", { text: h }), el("small", { text: x })));
-      return el("div.help", {}, R6("paw", "Walk", t ? "Push with your left thumb to walk, or tap the ground." : "Use W A S D, the arrows, or click. Shift strolls."), R6("hand", "Do things", t ? "The big round button does the obvious thing, and its picture tells you what." : "Press E or the big round button. Its picture tells you what it will do."), R6("eye", "Look around", t ? "Drag on the right side to look about, and pinch to zoom." : "Drag the picture to look about, and use the mouse wheel to zoom."), R6("hoe", "Tools", "Pick a tool, then drag across the land to use it."), R6("basket", "Farm", "Dig, plant and water. Thirsty plants wait and never die."), R6("crate", "Sell", "Use the crate by the postbox, or sell in a shop."), R6("bed", "Sleep", "Bed is open after 18:00. Things grow overnight."), R6("pan", "Cook", "Put two to five things in a pot and see!"), R6("heart", "Friends", "Chat and give a gift daily. Friendship only grows."), R6("homebook", "What next?", `Open the Home Book, or ask ${this.G.partner.name}.`), R6("clock", "Time", "A second is a minute. It waits while you chat or shop."), R6("save", "Saving", "It saves by itself, so stop whenever you like."));
+      return el("div.help", {}, R6("paw", "Walk", t ? "Push with your left thumb to walk, or tap the ground." : "Use W A S D, the arrows, or click. Shift strolls."), R6("hand", "Do things", t ? "The big round button does the obvious thing, and its picture tells you what." : "Press E or the big round button. Its picture tells you what it will do."), R6("eye", "Look around", t ? "Drag on the right side to look about, and pinch to zoom." : "Drag the picture to look about, and use the mouse wheel to zoom."), R6("hoe", "Tools", "Pick a tool, then drag across the land to use it."), R6("basket", "Farm", "Dig, plant and water. Thirsty plants wait and never die."), R6("crate", "Sell", "Use the crate by the postbox, or sell in a shop."), this.G.duo.on ? R6(this.G.duo.them, "Together", `Tap ${this.G.duo.name}’s picture to hug, talk, share a snack or play a game for two.`) : null, R6("bed", "Sleep", this.G.duo.on ? "Bed is open after 18:00. Night comes when you are both tucked in." : "Bed is open after 18:00. Things grow overnight."), R6("pan", "Cook", "Put two to five things in a pot and see!"), R6("heart", "Friends", "Chat and give a gift daily. Friendship only grows."), R6("homebook", "What next?", `Open the Home Book, or ask ${this.G.partner.name}.`), R6("clock", "Time", this.G.duo.on ? "A second is a minute. It waits for both while one of you chats or shops." : "A second is a minute. It waits while you chat or shop."), R6("save", "Saving", this.G.duo.on ? "It saves by itself. You can play alone too, and your home stays the same." : "It saves by itself, so stop whenever you like."));
     },
     help() {
       this.G.ui.window({ title: "How to play", icon: "question", width: 980, body: this._help() });
@@ -92121,7 +92337,7 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
         this._set("lost");
       } else if (this.status !== "moved") this._set("closed");
       if (!this.wantOpen) return;
-      const wait2 = Math.min(8e3, 400 * 2 ** this.tries++) * (0.8 + Math.random() * 0.4);
+      const wait2 = Math.min(4e3, 400 * 2 ** this.tries++) * (0.8 + Math.random() * 0.4);
       clearTimeout(this._re);
       this._re = setTimeout(() => this.open(), wait2);
     }
@@ -92164,7 +92380,7 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
       this.send({ t: "homes" });
       return a;
     }
-    _answer(t, re) {
+    _answer(t, re, ask) {
       return new Promise((res) => {
         const done = (m) => {
           a();
@@ -92177,6 +92393,7 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
         }), c = this.hear("status", (s) => {
           if (s === "closed" || s === "lost") done({ err: "closed" });
         }), T6 = setTimeout(() => done({ err: "closed" }), 15e3);
+        ask?.();
       });
     }
     /** Make a home from a fresh world, or bring back one the server has lost (code and uid given). */
@@ -92271,7 +92488,10 @@ heart|The Two Bears’ Heart|3|50,90 10,46 18,16 38,12 50,32 62,12 82,16 90,46|0
           } else if (m.code === "taken" && this.joined) {
             this._take = true;
             setTimeout(() => this._join(), 1500);
-          }
+          } else if (this.joined && m.code === "none" && m.re === "join" && this.base && !this.paused) {
+            const doc = this.world();
+            setTimeout(() => this.send({ t: "create", doc, seat: this.seat, sid: this.sid, page: this.page, code: this.code, uid: this.uid }), this.seat === "bo" ? 200 : 1800);
+          } else if (this.joined && m.re === "create") setTimeout(() => this._join(), 1500);
           break;
         case "bye":
         case "reset":

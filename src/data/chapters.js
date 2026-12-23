@@ -66,5 +66,5 @@ export const TIPS = [
   { id: 'muddle', on: 'cook', test: (G, id) => id === 'muddle', text: '[laugh] It wobbles! Nori would adore it, so let us keep it safe.' },
   { id: 'fest', on: 'awake', test: (G) => [6, 12].includes(G.time.dayOfSeason), text: '[excited] There is a festival tomorrow! It starts at ten o’clock, on the village green.' },
   { id: 'games', on: 'chat', test: (G) => G.time.day >= 2, text: '[happy] Our neighbours have games for us to play. The village board says who and when.' },
-  { id: 'swap', after: 1500, text: '[wink] Would you like to be me for a while? Just tap my picture.' },
+  { id: 'swap', after: 900, text: '[wink] There are seven games for two. Tap your partner’s picture and choose “Play a game”.' },
 ];

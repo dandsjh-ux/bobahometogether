@@ -18,8 +18,8 @@ export default {
   init(G) { G.mate = this; this.G = G; },
   start(G) {
     addCSS(CSS); const D = G.duo; if (!D.on) return;
-    D.hear('love', (d) => this._asked(d)); D.hear('snack', (d) => this._fed(d)); D.hear('push', (d) => this._push(d)); D.hear('call', () => { G.ui.toast(`${D.name} is calling you over!`, D.them); G.audio.sfx('bell', { vol: 0.6 }); G.sched.after(0.4, () => G.companion.find()); });
-    D.hear('far', (t) => G.ui.toast(`${D.name}: ${t}`, 'talk')); G.bus.on('together', (on) => { if (!on && this.asking) this.asking = null; });
+    D.hear('love', (d) => this._asked(d)); D.hear('snack', (d) => this._fed(d)); D.hear('along', (d) => this._along(d)); D.hear('trot', () => { const R = G.animals.ride; if (R.carting) { R.carting.fast = 4; R.skip?.remove(); } }); D.hear('push', (d) => this._push(d)); D.hear('call', () => { G.ui.toast(`${D.name} is calling you over!`, D.them); G.audio.sfx('bell', { vol: 0.6 }); G.sched.after(0.4, () => G.companion.find()); });
+    D.hear('far', (t) => G.ui.toast(`${D.name}: ${t}`, 'talk')); G.bus.on('together', (on) => { if (!on && this.asking) this.asking = null; if (!on && this.come) { this.come.chip.remove(); this.come = null; } });
   },
   /** Free to answer a hug? */
   get free() { const G = this.G; return !G.locked && !G.ui.busy && !G.companion.busy && !G.game2?.cur && !G.duo.myBed; },
@@ -43,6 +43,18 @@ export default {
   },
   // ------------------------------------------------------------ hugs and other kindnesses
   /** Ask first, so that nobody is hugged while they are cooking. Then walk over, and both bears do it at the same moment. */
+  // ------------------------------------------------------------ doing something big together: a festival, the cart, a dance
+  /** Ask the other player to come along. True if they do: then their device starts the same thing at the same moment. */
+  async along(kind, data, text, ic, secs = 10) {
+    const G = this.G, D = G.duo; if (!D.live || D.puppets.size || this.inv) return false; const n = (this.inv = { id: Math.random().toString(36).slice(2, 8), kind }); D.send('along', { s: 'ask', id: n.id, kind, data, text, ic }); G.lock('along'); const chip = D.chip(`Is ${D.name} coming too?`, ico(D.them), { text: 'Go alone', act: () => { n.ans = 'no'; } });
+    try { let t = 0; while (!n.ans && D.live && (t += 0.05) < secs) await G.sched.wait(0.05); } finally { chip.remove(); G.unlock('along'); this.inv = null; } if (n.ans !== 'yes') { D.send('along', { s: 'end', id: n.id }); if (n.ans === 'busy') G.ui.toast(`${D.name} is a bit busy just now`, D.them); return false; } return true;
+  },
+  _along(d) {
+    const G = this.G, D = G.duo, n = this.inv, go = { fest: (q) => G.festivals[q.w](q.i, true), cart: (q) => G.animals.ride.trip(q.to, true), song: () => G.evenings.song(true) }[d.kind], end = () => { this.come?.chip.remove(); this.come = null; };
+    if (d.s === 'yes' || d.s === 'busy' || d.s === 'no') { if (n?.id === d.id) n.ans = d.s; return; } if (d.s === 'end') { if (this.come?.id === d.id) end(); return; }
+    if (n) { if (n.kind === d.kind) { D.send('along', { s: 'yes', id: d.id }); n.ans = 'yes'; } else D.send('along', { s: 'busy', id: d.id }); return; } if (!go || !this.free) return D.send('along', { s: 'busy', id: d.id });
+    end(); G.audio.sfx('bell', { vol: 0.7 }); const c = (this.come = { id: d.id }); c.chip = D.chip(d.text, ico(d.ic), { text: 'Not now', act: () => { end(); D.send('along', { s: 'no', id: d.id }); } }); c.chip.append(el('button.btn', { text: 'Come along!', onclick: () => { if (this.come !== c) return; end(); if (!this.free) return D.send('along', { s: 'busy', id: d.id }); D.send('along', { s: 'yes', id: d.id }); G.farm?.cancel?.(); G.player.stop(); go(d.data || {}); } }));
+  },
   async love(kind) {
     const G = this.G, D = G.duo, P = G.player, p = G.partner; if (this.asking || !D.live) return; const n = (this.asking = { kind, id: Math.random().toString(36).slice(2, 8) }); D.send('love', { s: 'ask', kind, id: n.id }); let t = 0; while (!n.ans && this.asking === n && (t += 0.05) < 2.5) await G.sched.wait(0.05);
     if (n.ans !== 'yes') { if (this.asking === n) { this.asking = null; if (!n.over) G.ui.toast(n.ans === 'no' ? `${p.name} is a bit busy just now. Try again in a moment` : `${p.name} didn’t notice. Try once more`, D.them); } return; }

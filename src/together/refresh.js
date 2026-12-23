@@ -10,6 +10,7 @@ export function refresh(G, paths) {
   if (has(/^house\./)) run('house', () => house(G, ids, has));
   if (has(/^builder\./)) run('builder', () => { G.buildings?.refresh?.(); G.buildings?.farm?.(); });
   if (has(/^animals\.(list|hives|trough|pets|call)/)) run('animals', () => animals(G, has));
+  if (has(/^animals\.(cartAt|tack)/)) run('cart', () => G.animals?.ride?.parked()); if (has(/^animals\.tack/)) run('tack', () => G.animals?.ride?.dress());
   if (has(/^post\.box/)) run('post', () => G.bus.emit('post'));
   if (has(/^forage\./)) run('forage', () => { const F = G.forage; F.list = F.list.filter((o) => { if (!F.s.got.includes(o.id)) return true; if (!o.mesh.parent) return true; o.mesh.removeFromParent(); G.world.removeSpot(o.id); return true; }); });
   if (G.state.flags.gardenopen && has(/^flags\.gardenopen/)) run('gate', () => { G.audio.sfx('gate'); G.buildings?.gardenGate?.(true); G.world.grid.unblock('gardengate'); });

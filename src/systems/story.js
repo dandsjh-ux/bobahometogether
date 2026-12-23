@@ -178,6 +178,6 @@ export default {
   update(G, dt) {
     G.arrival?.tick(dt); if (!G.state.started) return; if (this._lying && this.moving && !G.player.keepAnim) this._lie(); this._pointer(dt); this._c = (this._c || 0) + dt; if (this._c < 0.4) return; const d = this._c; this._c = 0; const st = this.s.step, S = STEPS[st];
     if (S && !this.moving) this._needs(); if (S && !G.locked && !this.moving) { this._hint(); if (S.done?.(G)) { const n = typeof S.next === 'function' ? S.next(G) : S.next; G.audio.sfx('sparkle'); this._go(n); } }
-    if (st === 'free') { const T = G.state.tips; T._t = (T._t || 0) + d; for (const t of TIPS) if (t.after && T._t > t.after && !(t.id === 'swap' && G.duo.on) && !G.state.tips[t.id] && !G.locked && !G.ui.busy) { G.ui.tip(t.id, t.text); break; } if (this._yawn > 0 && G.time.hour < 12) { this._yawn -= d * 0.05; if (rand() < 0.02 && !G.player.anim && G.player.vel < 0.1) { G.player.play('yawn', { dur: 2 }); G.audio.sfx('yawn'); } } }
+    if (st === 'free') { const T = G.state.tips; T._t = (T._t || 0) + d; for (const t of TIPS) if (t.after && T._t > t.after && (t.id !== 'swap' || G.duo.on) && !G.state.tips[t.id] && !G.locked && !G.ui.busy) { G.ui.tip(t.id, t.text); break; } if (this._yawn > 0 && G.time.hour < 12) { this._yawn -= d * 0.05; if (rand() < 0.02 && !G.player.anim && G.player.vel < 0.1) { G.player.play('yawn', { dur: 2 }); G.audio.sfx('yawn'); } } }
   },
 };
