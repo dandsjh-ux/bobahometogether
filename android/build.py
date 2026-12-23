@@ -2,7 +2,7 @@
 """Builds the Android app without Gradle or Android Studio.   python android/build.py [--test]
    --test   for the emulator on a computer (x86_64) instead of real tablets
 Needs, in the folder ANDROID_TOOLS (default ~/android-tools): jdk/, sdk/build-tools/34.0.0, sdk/platforms/android-34 and dl/<arch>_<package>.deb from Termux
-(nodejs-lts, libc++, openssl, c-ares, libicu, libsqlite, zlib). The signing key is made on the first run and stays there: keep it, because Android only accepts an update signed with the same key."""
+(nodejs-lts, libc++, openssl, c-ares, libicu, libsqlite, zlib). The signing key is made on the first run, in the folder BOBAHOME_KEY (default ~/bobahome-signing-key): keep it, because Android only accepts an update signed with the same key."""
 import glob, io, os, re, secrets, shutil, struct, subprocess, sys, tarfile, zipfile
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); T = os.environ.get('ANDROID_TOOLS', os.path.expanduser('~/android-tools')).replace('\\', '/')
@@ -93,7 +93,7 @@ def main():
     with zipfile.ZipFile(f'{OUT}/base.apk', 'a', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         z.write(f'{OUT}/classes.dex', 'classes.dex')
         for f in sorted(glob.glob(f'{OUT}/lib/*/*')): z.write(f, os.path.relpath(f, OUT).replace('\\', '/'))
-    keys = f'{T}/keys'; ks, pw = f'{keys}/bobahome.jks', f'{keys}/password.txt'
+    keys = os.environ.get('BOBAHOME_KEY', os.path.expanduser('~/bobahome-signing-key')); ks, pw = f'{keys}/bobahome.jks', f'{keys}/password.txt'
     if not os.path.exists(ks):
         os.makedirs(keys, exist_ok=True); open(pw, 'w').write(secrets.token_urlsafe(24)); run(f'{T}/jdk/bin/keytool{X}', '-genkeypair', '-keystore', ks, '-storepass:file', pw, '-alias', 'bobahome', '-keyalg', 'RSA', '-keysize', '3072', '-validity', '20000', '-dname', 'CN=Bo and Ba'); print('  a new signing key was made in', keys)
     apk = f'{HERE}/BoAndBa{"-test" if TEST else ""}.apk'; run(f'{BT}/zipalign{X}', '-f', '-p', '4', f'{OUT}/base.apk', f'{OUT}/aligned.apk')
