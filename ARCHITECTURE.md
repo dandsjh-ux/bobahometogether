@@ -75,8 +75,21 @@ three.js + plain JavaScript modules, bundled by esbuild into `build/game.js`. A 
 | `G.companion` | `with` (walking paw in paw), `follow(on)`, `activity`, `helpNear(x,z)` |
 | `G.story` | first ten minutes and tips. Flags in `G.state.flags` |
 
+## The Android app
+
+`android/` holds a small Java app without any libraries. It does not contain a second server: it runs the same `build/server.mjs` with the copy of Node that Termux makes for Android.
+
+- `android/build.py` builds it without Gradle. Node and its libraries go into the APK as `lib….so`, because Android only lets an app run programs from the folder where its libraries are unpacked. Names such as `libz.so.1` are not allowed there, so the script shortens them inside the files as well.
+- `Game.java`: the game's files (unpacked from the app, or fetched from this repository's `main`), and how Node is started. An update replaces all files in one go and keeps the last version beside them.
+- `GameService.java`: keeps the server going. The server gets `BOBA_APP`, a word it repeats in `/healthz`, so that a server in another app is never mistaken for our own. It saves and stops when its standard input closes: that also happens when Android removes the app.
+- `MainActivity.java`: the screen. Tapping the icon starts the service and opens the browser as soon as the server answers.
+- **The signing key is not in this repository.** Android only installs an update that is signed with the same key, so keep the `keys` folder of the build tools safe.
+- **Pushing to `main` is a release.** The app's *Look for a newer version* takes `index.html`, `manifest.webmanifest`, `build/`, `fonts/` and `icons/` from there, whenever `build/version.txt` differs. Run `node tools/build.mjs` first.
+
 ## Testing
 
 `node tools/build.mjs --dev` then `node tools/try.mjs "fresh&hour=10&at=24,34" script.mjs`. Address options: `fresh` (temporary save, skips the introduction), `day=15`, `hour=18.5`, `weather=rain`, `at=x,z,yaw,dist,pitch`, `items=wood*50,carrot:1*3`, `buttons=5000`, `all` (everything unlocked and built), `q=high|standard|light`, `who=ba`, `notips`. In the page: `__G`, `await __step(seconds)`.
 
 With two players: `node tools/duo.mjs script.mjs` starts a real server and two copies of Chrome. See `tests/games.mjs`, `tests/gamebreaks.mjs`, `tests/farmtogether.mjs` (`ONLY=cuts` or `ONLY=stress` breaks the connection on purpose), `tests/shutdowns.mjs` and `tools/chaos.mjs` (the tutorial while everything goes wrong).
+
+On a virtual Android tablet: `python android/build.py --test`, install `android/BoAndBa-test.apk`, then `node tools/duo.mjs tests/shutdowns.mjs --app emulator-5554` (with `ADB` set to the path of adb). Two copies of Chrome then play on the app's server while it is switched off and killed.

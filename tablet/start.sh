@@ -8,7 +8,7 @@ fast=0
 while :; do
   t0=$(date +%s); node build/server.mjs; code=$?
   [ -e "$STOPPED" ] && break
-  case $code in 0) break ;; 3) break ;; 4) say "The game’s database would not open. Nothing has been deleted. See “If something goes wrong” in TABLET-SERVER.md."; linger; break ;; esac
+  case $code in 0) break ;; 3) break ;; 4) say "The game’s database would not open. Nothing has been deleted. See “If something goes wrong” in TERMUX.md."; linger; break ;; esac
   # Android sometimes closes programs by itself. Everything is saved, so simply start again. Give up if it keeps closing straight away.
   if [ $(($(date +%s) - t0)) -lt 5 ]; then fast=$((fast + 1)); else fast=0; fi
   if [ "$fast" -ge 5 ]; then say "The game keeps closing. Please restart the tablet and try again."; linger; break; fi

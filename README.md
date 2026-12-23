@@ -2,9 +2,9 @@
 
 A cosy life builder about two small, round, very fluffy bears who inherit a cottage beside an overgrown valley. Clear the land, plant it, cook what grows, fill the house with rooms and animals, and become part of a village of twelve neighbours.
 
-**Two players, on two devices, in the same little world at the same time.** One of you is Bo, the other one is Ba. An Android tablet at home is the server and keeps everything, so there is nothing to pay for and nothing on the internet.
+**Two players, on two devices, in the same little world at the same time.** One of you is Bo, the other one is Ba. An Android tablet at home is the server and keeps everything, so there is nothing to pay for and nothing on the internet. Its app starts the server and opens the game in the browser with one tap.
 
-**[How to set up the tablet, start it and stop it](TABLET-SERVER.md)**
+**[How to put the app on the tablet, start it and stop it](TABLET-SERVER.md)** (or, without the app, [with Termux](TERMUX.md))
 
 ## Playing together
 
@@ -58,6 +58,7 @@ Plain JavaScript and three.js. All models, textures, icons, music and sounds are
 
     npm install
     npm run build                                  # writes build/
+    python android/build.py                        # writes android/BoAndBa.apk (what it needs is explained at the top of that file)
     npm test                                       # the server, and the shared world
     node tools/duo.mjs tests/games.mjs             # two real browsers play all the games for two
     node tools/duo.mjs tests/gamebreaks.mjs        # the same, while things go wrong

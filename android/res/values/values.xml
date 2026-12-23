@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app">Bo and Ba’s Home</string>
+    <string name="channel">The game is on</string>
+    <string name="open">The game is open!</string>
+    <string name="closed">The game is switched off</string>
+    <string name="waking">Waking the house up…</string>
+    <string name="saving">Saving everything…</string>
+    <string name="oops">Something went wrong</string>
+    <string name="tap">Tap to see more.</string>
+    <string name="other">On the other device: %1$s</string>
+    <string name="play">Open the game</string>
+    <string name="start">Start the game</string>
+    <string name="off">Save and switch off</string>
+    <string name="how">Type this into the browser of the other device, or let it scan the square picture on the game’s first page. It has to be on the same Wi-Fi.</string>
+    <string name="nowifi">There is no Wi-Fi just now. You can play on this tablet, and I will keep looking.</string>
+    <string name="safe">Your home is safe. Nothing is lost while it is off.</string>
+    <string name="moment">This takes a few seconds.</string>
+    <string name="power">Keep running while the screen is off</string>
+    <string name="copy">Save a copy of our home</string>
+    <string name="back">Bring back a copy, or your home from Termux</string>
+    <string name="update">Look for a newer version</string>
+    <string name="busy">The game is already running in another app, probably Termux. Please switch it off there, then start it here.</string>
+    <string name="taken">Another app is using the game’s place on this tablet (port 8830). Please close that app, or restart the tablet.</string>
+    <string name="database">The game’s database would not open. Nothing has been deleted. You can bring back a copy with the button below.</string>
+    <string name="closing">The game keeps closing by itself. Please restart the tablet and try again.</string>
+    <string name="nostart">The game could not start.</string>
+    <string name="nobrowser">There is no web browser on this tablet. Please install one, such as Chrome.</string>
+    <string name="failed">That did not work.</string>
+    <string name="noclose">the game would not close</string>
+    <string name="looking">Looking for a newer version…</string>
+    <string name="fetching">Fetching the new version…</string>
+    <string name="offline">I can’t reach the internet just now. The game you have still works.</string>
+    <string name="newest">You already have the newest version.</string>
+    <string name="updated">You have the newest version now. Please open the game again on both devices.</string>
+    <string name="undone">The new version did not start, so I went back to the one before. Your home is safe.</string>
+    <string name="copying">Making a copy…</string>
+    <string name="copied">Done! The copy is in Downloads, in the folder BoAndBa-app.</string>
+    <string name="inside">Done! The copy is kept inside this app.</string>
+    <string name="nothing">There is no home yet, so there is nothing to copy.</string>
+    <string name="sure">Use this copy?</string>
+    <string name="aside">The game will go back to the home in this file, for both of you. What is here now is put aside, not deleted.</string>
+    <string name="yes">Yes, bring it back</string>
+    <string name="no">No</string>
+    <string name="bringing">Bringing your home back…</string>
+    <string name="notours">That file is not a copy of Bo and Ba’s Home. Copies are called bobahome, followed by a date.</string>
+    <string name="restored">Your home is back! You can open the game now.</string>
+    <plurals name="playing">
+        <item quantity="one">One device is connected.</item>
+        <item quantity="other">%1$d devices are connected.</item>
+    </plurals>
+    <color name="cream">#FFF7E8</color>
+    <style name="Home" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/cream</item>
+        <item name="android:statusBarColor">@color/cream</item>
+        <item name="android:navigationBarColor">@color/cream</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">#5E9F57</item>
+    </style>
+</resources>

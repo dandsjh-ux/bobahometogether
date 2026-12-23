@@ -1,10 +1,11 @@
 import { Game } from './core/game.js';
-import { lobby } from './net/lobby.js';
+import { lobby } from './net/lobby.js'; import { oldText } from './ui/oldtext.js';
 const q = new URLSearchParams(location.search), boot = document.getElementById('boot');
 async function go() {
+  oldText();
   await Promise.race([document.fonts?.load('700 20px "Baloo 2"').then(() => document.fonts.load('700 20px "Nunito"')), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
   let link = null; if (!q.has('fresh')) { // ?fresh: one player, nothing kept. Only for tests.
-    if (!/^http/.test(location.protocol) && !q.has('server')) { boot.textContent = 'This game is for two, so it needs its little server. Please read TABLET-SERVER.md, start the server, and open the address that it shows you.'; return; }
+    if (!/^http/.test(location.protocol) && !q.has('server')) { boot.textContent = 'This game is for two, so it needs its little server. Please start the game on the tablet that keeps your home, and open the address that it shows you.'; return; }
     link = await lobby(q);
   }
   const G = (window.__G = new Game(q, link)); await G.boot(); boot?.remove(); window.__ready = true;

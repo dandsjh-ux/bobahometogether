@@ -7,6 +7,6 @@ const css = { ...common, entryPoints: ['src/ui/style.css'], outfile: 'build/styl
 const srv = { ...common, entryPoints: ['server/index.mjs'], outfile: 'build/server.mjs', format: 'esm', platform: 'node', target: 'node22', external: ['bufferutil', 'utf-8-validate'], banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" } };
 if (watch) { for (const o of [js, css, srv]) (await esbuild.context(o)).watch(); } else {
   await Promise.all([esbuild.build(js), esbuild.build(css), esbuild.build(srv)]);
-  const h = crypto.createHash('sha1'); for (const f of ['build/game.js', 'build/style.css', 'index.html']) h.update(fs.readFileSync(path.join(root, f)));
+  const h = crypto.createHash('sha1'); for (const f of ['build/game.js', 'build/style.css', 'index.html', 'build/server.mjs']) h.update(fs.readFileSync(path.join(root, f)));
   fs.writeFileSync(path.join(root, 'build/version.txt'), h.digest('hex').slice(0, 10) + '\n'); // the server tells every device, so an old page knows it is old
 }

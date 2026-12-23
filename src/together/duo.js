@@ -21,7 +21,7 @@ export class Duo {
     link.hear('p', (m) => this._pose(m)); link.hear('m', (m) => { for (const f of [...(this.fns.get(m.k) || [])]) try { f(m.d, m); } catch (e) { console.error(`[duo ${m.k}]`, e); } });
     link.hear('clock', (m) => { this.clock = { min: m.min, run: m.run, rate: m.rate, day: m.day }; }); link.hear('reset', () => this.restart()); link.hear('stale', () => this.restart());
     link.hear('home', () => { if (link.epoch !== this.epoch || link.uid !== this.uid0) return this.restart(); if (this.prog[0] >= 0) link.send({ t: 'prog', at: this.prog }); this._pk = ''; });
-    link.hear('hi', (m) => { if (this.ver && m.v !== this.ver) this.restart(); this.ver = m.v; }); link.hear('err', (m) => { if (m.code === 'moved') this._moved(); });
+    this.ver = link.build; link.hear('hi', (m) => { if (this.ver && m.v !== this.ver) this.restart(); this.ver = m.v; }); link.hear('err', (m) => { if (m.code === 'moved') this._moved(); });
     link.hear('saved', (m) => { if (!m.ok && !this._sad) { this._sad = true; G.ui.toast('The tablet with our home on it can’t save just now. Is it full?', 'cross'); } if (m.ok) this._sad = false; });
     if (link.partnerLast && link.on[this.them]) this._first = link.partnerLast;
   }
