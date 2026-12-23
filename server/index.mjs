@@ -10,7 +10,7 @@ let myIp = ''; const LAN = /^(192\.168|10|172\.(1[6-9]|2\d|3[01]))\./; async fun
 const where = () => (myIp ? [`http://${myIp}:${port}`] : []);
 const arg = (n) => { const i = process.argv.indexOf('--' + n); return i < 0 ? null : process.argv[i + 1] || ''; };
 if (arg('restore') !== null) { const from = arg('restore') || store.backups()[0] || store.backups(spots.out)[0]; if (!from) { console.log('There are no copies yet.'); process.exit(1); } try { const aside = restore(spots, from); console.log(`Done. The game now uses the copy ${from}.${aside ? `\nWhat was there before is kept as ${aside}.` : ''}`); process.exit(0); } catch (e) { console.log(e.message); process.exit(1); } }
-if (arg('backup') !== null) { await store.start(); const b = store.backup(true); console.log(b ? `Copy made: ${b.to}${b.out ? '\nand also:   ' + b.out : ''}` : 'There is nothing to copy yet.'); store.stop(); process.exit(0); }
+if (arg('backup') !== null) { await store.start(); const b = store.backup(true); console.log(b ? `Copy made: ${b.to}${b.out ? '\nand also:   ' + b.out : ''}` : 'There is nothing to copy yet.'); store.stop(); process.exit(b ? 0 : 5); }
 const homes = new Homes(store, { max: +process.env.MAX_HOMES || 20, where });
 let ready = false, stopping = false; const version = () => { try { return fs.readFileSync(path.join(root, 'build/version.txt'), 'utf8').trim(); } catch { return 'dev'; } }, V = version();
 
