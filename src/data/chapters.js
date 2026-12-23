@@ -40,7 +40,9 @@ export const CHAPTERS = {
 export const TIPS = [
   { id: 'look', after: 45, text: '[happy] Drag on the right side of the screen to look around, and pinch to zoom in close.' },
   { id: 'trot', after: 100, text: '[excited] Push the stick right out to its edge, and we will trot along, quick as can be!' },
+  { id: 'hearttree', after: 150, text: '[love] There’s a tiny tree beside our house. If we both water it, it might grow into something special!' },
   { id: 'save', after: 200, text: '[happy] You never need to save. I write everything down for us, so nothing gets lost.' },
+  { id: 'pump', after: 270, text: '[excited] That green pump has a long, long hose. One bear pumps, and the other one sprays!' },
   { id: 'book', after: 330, text: '[happy] Our Home Book collects stamps. Have a peek inside whenever you fancy.' },
   { id: 'map', on: 'zone', test: (G, z) => z === 'village', text: '[happy] Tap a place on the map, and we will walk there together.' },
   { id: 'crate', on: 'harvest', text: '[happy] Pop our spare crops into the crate, and we will be paid for them in the night.' },

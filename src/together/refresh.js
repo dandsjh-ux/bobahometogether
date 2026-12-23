@@ -11,7 +11,7 @@ export function refresh(G, paths) {
   if (has(/^builder\./)) run('builder', () => { G.buildings?.refresh?.(); G.buildings?.farm?.(); });
   if (has(/^animals\.(list|hives|trough|pets|call)/)) run('animals', () => animals(G, has));
   if (has(/^animals\.(cartAt|tack)/)) run('cart', () => G.animals?.ride?.parked()); if (has(/^animals\.tack/)) run('tack', () => G.animals?.ride?.dress());
-  if (has(/^post\.box/)) run('post', () => G.bus.emit('post'));
+  if (has(/^heart(\.|$)/)) run('heart', () => G.heart?.sync()); if (has(/^post\.box/)) run('post', () => G.bus.emit('post'));
   if (has(/^forage\./)) run('forage', () => { const F = G.forage; F.list = F.list.filter((o) => { if (!F.s.got.includes(o.id)) return true; if (!o.mesh.parent) return true; o.mesh.removeFromParent(); G.world.removeSpot(o.id); return true; }); });
   if (G.state.flags.gardenopen && has(/^flags\.gardenopen/)) run('gate', () => { G.audio.sfx('gate'); G.buildings?.gardenGate?.(true); G.world.grid.unblock('gardengate'); });
   for (const id of ids(/^bears\.(bo|ba)\.(?:look|outfit)/)) run('bear', () => { const a = G.bears[id], b = G.state.bears[id]; a.look = b.look; a.creature.setLook(b.look); a.creature.setOutfit(b.outfit); G.bus.emit('outfit', id); });
@@ -25,6 +25,7 @@ function farm(G, has, ids) {
   if (has(/^farm\.spr/)) { const now = new Map(F.s.spr.map((p) => [p.i, p])); for (const [i, t] of [...F.things]) if (t.k === 'sp' && !now.has(i)) { F.things.delete(i); F._show(i); } for (const [i, p] of now) { F.things.set(i, { k: 'sp', p }); F._show(i); } }
   if (has(/^farm\.trees/)) for (const t of F.s.trees) { const i = idx(t.x, t.z), was = F.things.get(i); if (was?.t !== t) { if (was) { W.removeSpot('tr' + i); W.grid.unblock('tr' + i); } F._addTree(t); } F._showTree(t); }
   if (has(/^farm\.giants/)) { const key = (g) => 'gi' + g.x + '_' + g.z, now = new Set(F.s.giants.map(key)); for (let i = 0; i < T.giant.length; i++) T.giant[i] = 0; for (const g of F.s.giants) { for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) T.giant[idx(g.x + a, g.z + b)] = 1; if (!F.pool.has(key(g))) F._showGiant(g); F.giantKeys.add(key(g)); } for (const k of [...F.giantKeys]) if (!now.has(k)) { F.giantKeys.delete(k); W.grid.unblock(k); if (F.pool.has(k)) F._vanish(k); } }
+  if (has(/^farm\.big/)) for (const i of has(/^farm\.big$/) ? Object.keys(F.s.big) : ids(/^farm\.big\.(\d+)/)) F._show(+i);
   if (has(/^farm\.herbs/)) F._herbs();
   for (const id of ids(/^farm\.keep\.([^.]+)/)) if (!F.keepObj[id] && F.s.keep[id]) { F._keepsake(id); G.ui.toast(`${G.partner.name} found ${KEEPSAKES[id].name}!`, 'keep_' + id); G.audio.sfx('sparkle'); }
   if (has(/^farm\.done/)) { G.animals?.yards.refresh(); G.buildings?.farm?.(); }

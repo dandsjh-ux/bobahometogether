@@ -1,5 +1,5 @@
 // The 64 x 64 tiles of the homestead: what grows wild on them, what has been dug and planted, and how all that is saved in little strings.
-import { PLOTS, plotAt, onPath, HOME, COTTAGE } from '../../world/layout.js';
+import { PLOTS, plotAt, onPath, HOME, COTTAGE, PUMP, HEART } from '../../world/layout.js';
 import { pondDist } from '../../world/ground.js';
 import { CROPS } from '../../data/items.js';
 import { rng, hashStr, hash01 } from '../../core/util.js';
@@ -10,6 +10,10 @@ export const idx = (x, z) => (x < 0 || z < 0 || x >= N || z >= N ? -1 : Math.flo
 export const tx = (i) => i % N, tz = (i) => (i / N) | 0;
 /** Order never changes: it is what the save file means by a letter. New crops go at the end. */
 export const CROP_LIST = ['springonion', 'radish', 'peas', 'potato', 'strawberry', 'rhubarb', 'cucumber', 'tomato', 'blueberry', 'sunflower', 'sweetcorn', 'watermelon', 'carrot', 'wheat', 'sweetpotato', 'mushroomlog', 'cranberry', 'pumpkin', 'leek', 'winterberry', 'snowcabbage', 'pineapple', 'chilli', 'vanilla'];
+/** One of them, in words. */
+export const oneOf = (id) => ({ sunflower: 'sunflower', snowcabbage: 'snow cabbage' }[id] || CROPS[id].name).toLowerCase();
+/** The larger crops. Now and then one of them grows this many times its usual size, and then only two bears together can pull it up. */
+export const WHOPPERS = { radish: 2.5, rhubarb: 1.9, sunflower: 1.75, watermelon: 1.8, carrot: 2.4, pumpkin: 1.8, leek: 2.1, snowcabbage: 1.9 };
 for (const id in CROPS) if (!CROP_LIST.includes(id)) CROP_LIST.push(id);
 const inR = (x, z, r) => x + 0.5 > r.x && x + 0.5 < r.x + r.w && z + 0.5 > r.z && z + 0.5 < r.z + r.d;
 const mid = (b, m = 0.2, front = 0) => { const turn = Math.abs(Math.sin(b.face || 0)) > 0.5, w = turn ? b.d : b.w, d = turn ? b.w : b.d, f = b.face || 0; return { x: b.x - w / 2 - m + Math.min(0, Math.sin(f) * front), z: b.z - d / 2 - m + Math.min(0, Math.cos(f) * front), w: w + m * 2 + Math.abs(Math.sin(f)) * front, d: d + m * 2 + Math.abs(Math.cos(f)) * front }; };
@@ -19,6 +23,7 @@ export const SITES = [
   { ...mid(HOME.glasshouse, 0.4, 1), text: '[excited] One day we’ll build a glasshouse on this very spot!', glass: true }, { ...mid(HOME.craftBench, 0.3, 1), text: '[think] This is where the craft bench ought to go.' }, { x: HOME.hives.x - 3, z: HOME.hives.z - 1, w: 6, d: 2, text: '[wink] We’d best leave this bit for the bees.' }, { x: HOME.well.x - 1.5, z: HOME.well.z - 1.5, w: 3, d: 3, text: '[happy] The old well stands here, so there’s no planting.' },
   { ...COTTAGE.reach, text: '[think] The house might want to grow this way one day.' }, { x: HOME.dock.x - 1.4, z: 26, w: 2.8, d: 5, text: '[happy] That’s the path to the dock. Best keep it clear.' }, { x: HOME.bench2.x - 1, z: HOME.bench2.z - 1, w: 2, d: 2, text: '[love] That’s our reading bench. No planting there!' }, { x: HOME.gardenGate.x - 1.2, z: 14, w: 2.4, d: 2, text: '[think] We should keep the gateway nice and clear.' },
   { x: HERB_AT.x - 1.5, z: HERB_AT.z - 1.5, w: 3, d: 3, text: '[happy] This is where the herb spiral lives.', bare: true }, { x: HEAP_AT.x - 1, z: HEAP_AT.z - 1, w: 2, d: 2, text: '[laugh] That’s the compost heap. Phew, what a smell!', bare: true }, { ...TABLE_AT, text: '[think] Old Tansy told me to leave this strip bare, but she didn’t say why.' },
+  { x: Math.floor(PUMP.x) - 1, z: Math.floor(PUMP.z) - 1, w: 3, d: 2, text: '[happy] The garden pump stands here, so there’s no planting.' }, { x: Math.floor(HEART.x) - 1, z: Math.floor(HEART.z) - 1, w: 2, d: 4, text: '[love] That’s our Heart Tree’s own little patch of ground.' },
   ...Object.values(KEEP_AT).map((k) => ({ x: k.x - k.w / 2, z: k.z - k.d / 2, w: k.w, d: k.d, text: '[think] It’s best if we leave this spot clear.' })),
 ];
 const BED = { x0: 4, x1: 12, z: [[52, 55], [57, 60]] };

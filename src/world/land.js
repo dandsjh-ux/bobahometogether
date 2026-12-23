@@ -24,7 +24,7 @@ export default {
   init(G) {
     G.land = this; this.G = G; const out = G.world.out;
     const sky = (this.sky = new Sky(G)); G.light = { sun: sky.sun, hemi: sky.hemi, setIndoor: (on) => { this._indoor = !!on; this._loc = G.world.loc; } };
-    L.tDab.value = makeDabs(); L.tStone.value = makeStones(); const leaf = makeLeaves(), spr = makeSprites();
+    L.tDab.value = makeDabs(); L.tStone.value = makeStones(); const leaf = (this.leaf = makeLeaves()), spr = makeSprites();
     const trees = (this.trees = planTrees()), hedges = planHedges(), plants = planPlants(trees); this.hedges = hedges.list;
     bakeMaps(trees, hedges.list, G.quality.name === 'light'); this.ground = makeGround(); out.add(this.ground); this.grass = new Grass();
     // --- everything that grows, in as few draw calls as possible

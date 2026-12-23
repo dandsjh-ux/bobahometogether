@@ -15,6 +15,14 @@ A cosy life builder about two small, round, very fluffy bears who inherit a cott
 - **Night comes when you are both in bed.** If only one of you is playing, it comes straight away.
 - **You can play alone, too.** The other bear then keeps you company and helps, until its player is back.
 
+## Growing things together
+
+- **Pump and hose.** The green pump stands on the front lawn. One bear pumps in time with the ring, and the other one holds the hose and aims with a finger or the mouse. Steady pumping sprays further, and now and then it brings a rainbow: whatever you water under it grows extra lovely. You can swap at any time. Yes, you can soak each other.
+- **The Heart Tree.** A tiny tree with a sign, just to the right of the cottage. It grows in every night after you have both given it a drink, by can or by hose. After 12 such nights it is covered in buds. Put a paw on it together, and see what happens. It never withers, so there is no hurry.
+- **Heave-ho!** Now and then a ripe radish, carrot, leek, rhubarb, sunflower, melon, pumpkin or snow cabbage grows enormous overnight. The morning news and a note beside it tell you that it takes two. Your partner is asked to come, and then you both press *HO!* as the ring closes. The giant three by three crops are pulled up in the same way.
+
+All three are extras. Everything else on the farm can still be done alone, and when only one of you is playing, the other bear helps. With *No timing* switched on in the settings, any press counts.
+
 ## Seven games for two
 
 | Game | |

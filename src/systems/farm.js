@@ -5,7 +5,7 @@ import { ico, icon } from '../ui/ui.js';
 import { CROPS, TREES, FLOWERS, FLOWER_COLOURS, HERBS, item, itemName, sellPrice, qualityOf, baseId, hasTag } from '../data/items.js';
 import { PLOTS, plotAt, plot, HOME } from '../world/layout.js';
 import { KEEPSAKES, HERB_AT, HEAP_AT } from '../data/keepsakes.js';
-import { Tiles, idx, tx, tz, CROP_LIST, SITES, isBed, POTS, SIZE } from './farm/tiles.js';
+import { Tiles, idx, tx, tz, CROP_LIST, SITES, isBed, POTS, SIZE, WHOPPERS, oneOf } from './farm/tiles.js';
 import { OBS, defObstacles } from './farm/obstacles.js';
 import { defCrops, defFlowers, defHerbs, cropType } from './farm/cropmodels.js';
 import { defTrees, keepsakeModel, herbSpiral, HERB_SPOT, heapModel } from './farm/keepmodels.js';
@@ -19,7 +19,7 @@ const SIDES = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 const around8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 export default {
   id: 'farm',
-  defaults: () => ({ ob: {}, tot: {}, so: {}, tools: { hoe: 0, can: 0, sickle: 0, axe: 0, hammer: 0 }, seed: 'radish_seed', trees: [], flowers: {}, herbs: {}, spr: [], giants: [], keep: {}, done: {}, crate: {}, used: {} }),
+  defaults: () => ({ ob: {}, tot: {}, so: {}, tools: { hoe: 0, can: 0, sickle: 0, axe: 0, hammer: 0 }, seed: 'radish_seed', trees: [], flowers: {}, herbs: {}, spr: [], giants: [], big: {}, bigday: 0, keep: {}, done: {}, crate: {}, used: {} }),
   init(G) {
     G.farm = this; this.G = G; this.tool = 'paw'; this.q = []; this.things = new Map(); this.giantKeys = new Set(); this.held = new Map(); this.keepObj = {}; this.T = new Tiles(this.s, G.state.seed || 1);
     this.group = new THREE.Group(); this.group.name = 'farm'; G.world.out.add(this.group); this.pool = new Pool(G, this.group);
@@ -60,6 +60,8 @@ export default {
   release(id) { for (const [k, v] of this.held) if (v === id) this.held.delete(k); },
   counts() { let tilled = 0, planted = 0, watered = 0; const T = this.T; for (let i = 0; i < SIZE; i++) if (T.soil[i]) { tilled++; if (T.crop[i]) { planted++; if (T.wet[i]) watered++; } } return { tilled, planted, watered }; },
   ripe(i) { const c = this.T.crop[i]; return !!c && this.T.age[i] >= CROPS[CROP_LIST[c - 1]].days; },
+  /** Has this one grown so large that it takes two bears to pull it up? (see together/heave.js) */
+  isBig(i) { return !!this.s.big[i] && this.ripe(i); },
   cropsReady() { let n = this.s.giants.length; for (let i = 0; i < SIZE; i++) if (this.ripe(i)) n++; return n; },
   /** A flower in bloom, near which butterflies like to be. */
   flowerSpot(colour) { const l = Object.entries(this.s.flowers).filter(([, f]) => this._bloom(f) && (!colour || f.c === colour)); if (!l.length) return null; const i = +l[Math.floor(l.length / 2)][0]; return { x: tx(i) + 0.5, z: tz(i) + 0.5 }; },
@@ -75,7 +77,7 @@ export default {
   _showOb(o) { const oneD = o.w === 1 && o.d === 1, id = 'ob' + o.id, r = hash01('r', o.x, o.z); this.pool.put(id, `ob_${o.kind}${o.look}`, { x: o.cx, z: o.cz, y: this._y(o.cx, o.cz), ry: oneD ? r * 6.28 : o.turn ? Math.PI / 2 : (OBS[o.kind].turned ? 0 : Math.floor(r * 4) * Math.PI / 2), s: 0.92 + r * 0.16 }); if (OBS[o.kind].block) this.G.world.grid.block(id, { x: o.cx, z: o.cz, w: o.w * 0.82, d: o.d * 0.82 }); },
   _show(i) {
     this.dirty = true; const T = this.T, x = tx(i) + 0.5, z = tz(i) + 0.5, y = this._y(x, z); const was = this.pool.has('so' + i); if (T.soil[i]) this._earth(i); else this.pool.drop('so' + i); if (was !== !!T.soil[i]) for (const [a, b] of SIDES) { const j = idx(tx(i) + a, tz(i) + b); if (j >= 0 && this.pool.has('so' + j)) this._earth(j); }
-    const c = T.crop[i]; if (c) { const id = CROP_LIST[c - 1], C = CROPS[id], k = T.age[i] / C.days, type = T.wild[i] && k < 1 ? 'cr_mystery' : T.age[i] === 0 ? 'cr_seed' : cropType(id, k >= 1 ? 3 : k < 0.45 ? 1 : 2); this.pool.put('cr' + i, type, { x, z, y: y + 0.06, ry: hash01('c', i) * 6.28, s: 0.94 + hash01('d', i) * 0.12 }); } else this.pool.drop('cr' + i);
+    const c = T.crop[i]; if (c) { const id = CROP_LIST[c - 1], C = CROPS[id], k = T.age[i] / C.days, type = T.wild[i] && k < 1 ? 'cr_mystery' : T.age[i] === 0 ? 'cr_seed' : cropType(id, k >= 1 ? 3 : k < 0.45 ? 1 : 2); this.pool.put('cr' + i, type, { x, z, y: y + 0.06, ry: hash01('c', i) * 6.28, s: (0.94 + hash01('d', i) * 0.12) * (this.isBig(i) ? WHOPPERS[id] : 1) }); } else this.pool.drop('cr' + i);
     const f = this.s.flowers[i]; if (f) { const col = FLOWER_COLOURS.find((q) => q[0] === f.c)?.[2] || '#fff'; this.pool.put('fl' + i, f.a < 1 ? 'fl_sprout' : !this._bloom(f) ? (this.G.time.season === 3 && f.f !== 'snowdrop' ? 'fl_rest' : `fl_${f.f}1`) : `fl_${f.f}2`, { x, z, y, ry: hash01('f', i) * 6.28, s: 1.15, tint: col }); } else this.pool.drop('fl' + i);
     const p = this.things.get(i); if (p?.k === 'sp') this.pool.put('sp' + i, 'sp_' + p.p.k, { x, z, y: y + (T.soil[i] ? 0.06 : 0) }); else this.pool.drop('sp' + i);
   },
@@ -97,7 +99,7 @@ export default {
     switch (tool) {
       case 'hoe': if (T.soil[i] || th || T.giant[i]) return false; if (site < 0) return false; if (site > 0 && !bed) return SITES[site - 1]?.text || false; if (this.held.has(i)) return false; return true;
       case 'can': return !!T.soil[i] && !T.wet[i];
-      case 'sickle': return this.ripe(i);
+      case 'sickle': return this.isBig(i) ? `[surprised] Goodness, it’s enormous! I’ll need ${G.partner.name}’s help to pull this one up.` : this.ripe(i);
       case 'compost': return !!T.soil[i] && !T.feed[i] && G.count('compost') > 0;
       case 'sprinkler': return !T.crop[i] && !th && site >= 0 && !this.held.has(i) && G.count(this._spr()) > 0;
       case 'seed': {
@@ -119,7 +121,7 @@ export default {
     else if (tool === 'can') { G.audio.sfx('water'); this._drops(x, z); await A.play('water', { dur: 0.32 }); const l = tiles(); for (const j of l) { T.wet[j] = 1; this._show(j); } G.stat('watered', l.length); G.bus.emit('water', l.length); }
     else if (tool === 'compost') { if (!G.take('compost')) return; G.audio.sfx('plant'); await A.play('plant', { dur: 0.28 }); T.feed[i] = 1; this._show(i); this._burst(x, 0.15, z, ['#7a5a40', '#8fae4a'], 5); }
     else if (tool === 'sprinkler') { const k = this._spr(); if (!G.take(k)) return; G.audio.sfx('build'); await A.play('plant', { dur: 0.3 }); const p = { i, k }; this.s.spr.push(p); this.things.set(i, { k: 'sp', p }); this._show(i); this._pop('sp' + i); this._sprinkle(p); }
-    else if (tool === 'sickle' || tool === 'pick') { if (this.ripe(i)) await this._harvest(A, i); }
+    else if (tool === 'sickle' || tool === 'pick') { if (this.ripe(i) && !this.isBig(i)) await this._harvest(A, i); }
     else if (tool === 'seed') {
       const k = this.s.seed; if (!G.take(k)) return; G.audio.sfx('plant'); await A.play('plant', { dur: 0.26 });
       if (hasTag(k, 'sapling')) { const id = k.replace('_sapling', ''), t = { id, x, z, d: G.time.day }; if (TREES[id].glass) t.pot = 1; this.s.trees.push(t); this._addTree(t); this._showTree(t); }
@@ -129,7 +131,7 @@ export default {
     }
   },
   async _harvest(A, i) {
-    const G = this.G, T = this.T, id = CROP_LIST[T.crop[i] - 1], C = CROPS[id], x = tx(i) + 0.5, z = tz(i) + 0.5; G.audio.sfx('harvest'); await A.play('harvest', { dur: 0.3 }); if (!this.ripe(i)) return;
+    const G = this.G, T = this.T, id = CROP_LIST[T.crop[i] - 1], C = CROPS[id], x = tx(i) + 0.5, z = tz(i) + 0.5; G.audio.sfx('harvest'); await A.play('harvest', { dur: 0.3 }); if (!this.ripe(i) || this.isBig(i)) return;
     const key = T.feed[i] ? this._quality(id, 0.35, 0.14) : this._quality(id, 0.12, 0.03); G.add(key, 1); T.wild[i] = 0; T.feed[i] = 0; if (C.again) T.age[i] = Math.max(0, C.days - C.again); else { T.crop[i] = 0; T.age[i] = 0; } this._show(i); if (C.again) this._pop('cr' + i); this._burst(x, 0.35, z, ['#8fd05a', '#ffe08a'], 5); G.stat('harvested'); G.bus.emit('harvest', id, key, 1);
   },
   async _hit(A, tool, o) {
@@ -185,36 +187,44 @@ export default {
   _look() {
     const G = this.G, P = G.player; if (G.world.loc !== 'out' || G.world.zone !== 'home' || this.running || !G.state.started) { this.here = null; return; }
     const T = this.T, fx = P.pos.x + Math.sin(P.heading) * 0.75, fz = P.pos.z + Math.cos(P.heading) * 0.75; let best = null, bs = 0;
-    for (const g of this.s.giants) { const d = Math.hypot(g.x + 1.5 - P.pos.x, g.z + 1.5 - P.pos.z); if (d < 2.3) { best = { g, icon: g.c, label: 'Lift it!', x: g.x + 1.5, z: g.z + 1.5 }; bs = 99; } }
+    for (const g of this.s.giants) { const d = Math.hypot(g.x + 1.5 - P.pos.x, g.z + 1.5 - P.pos.z); if (d < 2.3) { best = { heave: { k: 'g', x: g.x, z: g.z }, icon: g.c, label: 'Heave-ho!', x: g.x + 1.5, z: g.z + 1.5 }; bs = 99; } }
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
       const i = idx(fx + a, fz + b); if (i < 0) continue; const o = T.obs[T.ob[i]], x = tx(i) + 0.5, z = tz(i) + 0.5, d = Math.hypot(x - fx, z - fz); if (d > 1.25) continue; let c = null;
       const mine = this.tool !== 'paw' && this.check(this.tool, i) === true;
-      if (this.ripe(i)) c = { s: 9, tool: 'pick', icon: CROP_LIST[T.crop[i] - 1], label: 'Pick' }; else if (mine) c = { s: 7, tool: this.tool, icon: this._icon(this.tool), label: o ? OBS[o.kind].verb : { hoe: 'Dig', can: 'Water', seed: 'Plant', compost: 'Feed', sprinkler: 'Place' }[this.tool] || 'Use' };
+      if (this.isBig(i)) c = { s: 9.6, heave: { k: 'b', i }, icon: CROP_LIST[T.crop[i] - 1], label: 'Heave-ho!' }; else if (this.ripe(i)) c = { s: 9, tool: 'pick', icon: CROP_LIST[T.crop[i] - 1], label: 'Pick' }; else if (mine) c = { s: 7, tool: this.tool, icon: this._icon(this.tool), label: o ? OBS[o.kind].verb : { hoe: 'Dig', can: 'Water', seed: 'Plant', compost: 'Feed', sprinkler: 'Place' }[this.tool] || 'Use' };
       else if (T.crop[i] && !T.wet[i] && (this.tool === 'paw' || this.tool === 'can')) c = { s: 5, tool: 'can', icon: 'can', label: 'Water' }; else if (o && this.tool === 'paw') { const O = OBS[o.kind]; c = { s: 4, tool: O.tool, icon: O.tool, label: O.verb }; } else if (this.s.flowers[i] && this._bloom(this.s.flowers[i]) && this.tool === 'paw') c = { s: 3, flower: 1, icon: `${this.s.flowers[i].f}_${this.s.flowers[i].c}`, label: 'Pick flower' };
       if (c && (c.s = c.s - d) > bs) { bs = c.s; best = { ...c, i, x: o ? o.cx : x, z: o ? o.cz : z }; }
     }
     this.here = best; if (best) { this.spot.x = best.x; this.spot.z = best.z; this.spot.r = 2.2; }
   },
   async _actHere() {
-    const h = this.here, G = this.G; if (!h || this.running) return; if (h.g) return this._giant(h.g);
+    const h = this.here, G = this.G; if (!h || this.running) return; if (h.heave) return G.heave.begin(h.heave);
     if (h.flower) { const f = this.s.flowers[h.i], P = G.player; await P.faceTo(h); await P.play('harvest', { dur: 0.35 }); if (!f || !this._bloom(f)) return; G.audio.sfx('harvest'); G.add(`${f.f}_${f.c}`, 1); f.a = 1; this._show(h.i); this._pop('fl' + h.i); G.save(); return; }
     const c = this.check(h.tool === 'pick' ? 'sickle' : h.tool, h.i); if (typeof c === 'string') { G.audio.sfx('nope'); return G.player.say(c); } if (c !== true) return;
-    let list = [h.i]; if (h.tool === 'pick' || h.tool === 'can') { const ok = (j) => (h.tool === 'pick' ? this.ripe(j) : this.T.crop[j] && !this.T.wet[j]), seen = new Set(list); for (let k = 0; k < list.length && list.length < 64; k++) for (const [a, b] of around8) { const j = idx(tx(list[k]) + a, tz(list[k]) + b); if (j >= 0 && !seen.has(j) && ok(j)) { seen.add(j); list.push(j); } } const out = [], left = list.slice(); let x = tx(h.i), z = tz(h.i); while (left.length) { let bi = 0, bd = 1e9; left.forEach((j, n) => { const d = Math.hypot(tx(j) - x, tz(j) - z); if (d < bd) { bd = d; bi = n; } }); const j = left.splice(bi, 1)[0]; out.push(j); x = tx(j); z = tz(j); } list = out; }
+    let list = [h.i]; if (h.tool === 'pick' || h.tool === 'can') { const ok = (j) => (h.tool === 'pick' ? this.ripe(j) && !this.isBig(j) : this.T.crop[j] && !this.T.wet[j]), seen = new Set(list); for (let k = 0; k < list.length && list.length < 64; k++) for (const [a, b] of around8) { const j = idx(tx(list[k]) + a, tz(list[k]) + b); if (j >= 0 && !seen.has(j) && ok(j)) { seen.add(j); list.push(j); } } const out = [], left = list.slice(); let x = tx(h.i), z = tz(h.i); while (left.length) { let bi = 0, bd = 1e9; left.forEach((j, n) => { const d = Math.hypot(tx(j) - x, tz(j) - z); if (d < bd) { bd = d; bi = n; } }); const j = left.splice(bi, 1)[0]; out.push(j); x = tx(j); z = tz(j); } list = out; }
     for (const i of list) this.q.push({ i, tool: h.tool }); this._marks(); return this.run();
   },
-  async _giant(g) { const G = this.G, P = G.player; await P.faceTo({ x: g.x + 1.5, z: g.z + 1.5 }); G.companion.helpNear(g.x + 1.5, g.z + 1.5); await P.play('push', { dur: 1.4 }); if (!this.s.giants.includes(g)) return; this.s.giants.splice(this.s.giants.indexOf(g), 1); const k = 'gi' + g.x + '_' + g.z; G.world.grid.unblock(k); this._vanish(k); for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) this.T.giant[idx(g.x + a, g.z + b)] = 0; G.add(g.c + ':2', 9); G.add(g.c, 6); G.audio.sfx('fanfare'); G.stat('giants'); G.bus.emit('harvest', g.c, g.c + ':2', 15); this._burst(g.x + 1.5, 0.8, g.z + 1.5, ['#ffd24a', '#8fd05a', '#ffffff'], 24); G.partner.say('[surprised] My goodness, it’s even bigger than me!', { kind: 'shout' }); G.save(true); },
+  /** Two bears have pulled it up: into the backpack with it. → {id, n} or null if it was gone already. perfect: not one slip. */
+  heaved(t, perfect) {
+    const G = this.G, T = this.T; let id, n, got; this.dirty = true;
+    if (t.k === 'g') { const g = this.s.giants.find((q) => q.x === t.x && q.z === t.z); if (!g) return null; id = g.c; this.s.giants.splice(this.s.giants.indexOf(g), 1); const k = 'gi' + g.x + '_' + g.z; this.giantKeys.delete(k); G.world.grid.unblock(k); this.pool.drop(k); for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) T.giant[idx(g.x + a, g.z + b)] = 0; got = [[':2', perfect ? 12 : 9], ['', 6]]; G.stat('giants'); }
+    else { if (!this.isBig(t.i)) return null; id = CROP_LIST[T.crop[t.i] - 1]; delete this.s.big[t.i]; T.crop[t.i] = 0; T.age[t.i] = 0; T.wild[t.i] = 0; T.feed[t.i] = 0; this._show(t.i); got = [[':2', perfect ? 3 : 1], [':1', 2], ['', 2]]; }
+    n = 0; for (const [q, k] of got) { G.add(id + q, k, { quiet: true }); n += k; } G.stat('harvested', n); G.stat('heaves'); G.bus.emit('harvest', id, id + ':2', n); G.save(true); return { id, n };
+  },
   // ------------------------------------------------------------ night and morning
   night(G, news) {
-    const T = this.T, wetDay = G.time.wet; this.dirty = true;
-    for (let i = 0; i < SIZE; i++) { const c = T.crop[i]; if (!c) continue; const C = CROPS[CROP_LIST[c - 1]]; if ((T.wet[i] || (wetDay && !isBed(tx(i), tz(i)))) && T.age[i] < C.days) T.age[i]++; }
-    for (let z = 0; z < 62; z++) for (let x = 0; x < 62; x++) { const c = T.crop[idx(x, z)], C = c && CROPS[CROP_LIST[c - 1]]; if (!C?.giant) continue; let ok = true; for (let b = 0; b < 3 && ok; b++) for (let a = 0; a < 3 && ok; a++) { const j = idx(x + a, z + b); ok = T.crop[j] === c && this.ripe(j); } if (ok && rand() < 0.1) { for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) { const j = idx(x + a, z + b); T.crop[j] = 0; T.age[j] = 0; T.giant[j] = 1; this._show(j); } const g = { x, z, c: C.id }; this.s.giants.push(g); this._showGiant(g); news.push({ icon: C.id, text: `Goodness! Something enormous has grown in the night!` }); } }
+    const T = this.T, wetDay = G.time.wet, fresh = []; this.dirty = true; for (const i in this.s.big) if (!this.ripe(+i)) delete this.s.big[i];
+    for (let i = 0; i < SIZE; i++) { const c = T.crop[i]; if (!c) continue; const C = CROPS[CROP_LIST[c - 1]]; if ((T.wet[i] || (wetDay && !isBed(tx(i), tz(i)))) && T.age[i] < C.days && ++T.age[i] === C.days && WHOPPERS[C.id] && !T.wild[i]) fresh.push(i); }
+    // Now and then one of the larger crops keeps on growing all night. If none has for some days, it is time for one.
+    let more = fresh.filter(() => rand() < 0.07).slice(0, 2); if (!more.length && fresh.length && G.time.day - this.s.bigday >= 4) more = [rand.pick(fresh)]; for (const i of more) { const id = CROP_LIST[T.crop[i] - 1]; this.s.big[i] = 1; this.s.bigday = G.time.day; const text = `One ${oneOf(id)} has grown enormous! It will take both of you to pull it up.`, twin = news.find((q) => q.text === text); if (twin) twin.text = 'Two crops have grown enormous! It will take both of you to pull them up.'; else news.push({ icon: id, text }); }
+    for (let z = 0; z < 62; z++) for (let x = 0; x < 62; x++) { const c = T.crop[idx(x, z)], C = c && CROPS[CROP_LIST[c - 1]]; if (!C?.giant) continue; let ok = true; for (let b = 0; b < 3 && ok; b++) for (let a = 0; a < 3 && ok; a++) { const j = idx(x + a, z + b); ok = T.crop[j] === c && this.ripe(j); } if (ok && rand() < 0.1) { for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) { const j = idx(x + a, z + b); T.crop[j] = 0; T.age[j] = 0; T.giant[j] = 1; delete this.s.big[j]; this._show(j); } const g = { x, z, c: C.id }; this.s.giants.push(g); this._showGiant(g); news.push({ icon: C.id, text: `Goodness! Something enormous has grown in the night!` }); } }
     const born = []; for (const k in this.s.flowers) { const f = this.s.flowers[k]; f.a = Math.min(9, f.a + 1); if (!this._bloom(f)) continue; for (const [a, b] of around8.slice(0, 2)) { const j = idx(tx(+k) + a, tz(+k) + b), o = this.s.flowers[j]; if (o && o.f === f.f && this._bloom(o) && o.c !== f.c && rand() < 0.14) { const free = around8.map(([u, v]) => idx(tx(+k) + u, tz(+k) + v)).filter((q) => q >= 0 && this.isClear(tx(q), tz(q)) && T.site[q] === 0); if (free.length) born.push([rand.pick(free), f.f, MIXCOL[[f.c, o.c].sort().join()] || rand.pick([f.c, o.c])]); } } }
     for (const [i, f, c] of born) if (!this.s.flowers[i]) { this.s.flowers[i] = { f, c, a: 1 }; this.things.set(i, { k: 'fl' }); } if (born.length) news.push({ icon: `${born[0][1]}_${born[0][2]}`, text: 'A new flower has seeded itself.' });
     let sum = 0, n = 0; for (const k in this.s.crate) { sum += sellPrice(k) * this.s.crate[k]; n += this.s.crate[k]; } if (n) { this.s.crate = {}; G.earn(sum, 'crate'); news.push({ icon: 'crate', text: `Your crate sold ${plural(n, 'thing')} in the night for ${sum} buttons.` }); }
   },
   morning(G, news, { newSeason } = {}) {
     const T = this.T; T.wet.fill(0); this.s.used = {};
-    if (newSeason) { let n = 0; for (let i = 0; i < SIZE; i++) { const c = T.crop[i]; if (!c) continue; const C = CROPS[CROP_LIST[c - 1]]; if (C.season === G.time.season || C.glass || isBed(tx(i), tz(i))) continue; if (this.ripe(i)) G.add(C.id, 1, { quiet: true }); else G.add(C.id + '_seed', 1, { quiet: true }); G.add('compost', 1, { quiet: true }); T.crop[i] = 0; T.age[i] = 0; T.wild[i] = 0; n++; } if (n) news.push({ icon: 'compost', text: `${plural(n, 'old plant')} were tidied into your backpack as seeds and compost.` }); }
+    if (newSeason) { let n = 0; for (let i = 0; i < SIZE; i++) { const c = T.crop[i]; if (!c) continue; const C = CROPS[CROP_LIST[c - 1]]; if (C.season === G.time.season || C.glass || isBed(tx(i), tz(i))) continue; if (this.ripe(i)) G.add(C.id, this.isBig(i) ? 5 : 1, { quiet: true }); else G.add(C.id + '_seed', 1, { quiet: true }); G.add('compost', 1, { quiet: true }); delete this.s.big[i]; T.crop[i] = 0; T.age[i] = 0; T.wild[i] = 0; n++; } if (n) news.push({ icon: 'compost', text: `${plural(n, 'old plant')} were tidied into your backpack as seeds and compost.` }); }
     if (G.time.wet) for (let i = 0; i < SIZE; i++) if (T.soil[i] && !isBed(tx(i), tz(i))) T.wet[i] = 1; for (const p of this.s.spr) this._sprinkle(p, true);
     const f = this.s.trees.filter((t) => this._fruit(t)).length; if (f) news.push({ icon: 'apple', text: `${plural(f, 'tree has', 'trees have')} ripe fruit ready for picking.` }); this.refreshAll(); this._herbs(); this.dirty = true;
   },

@@ -45,14 +45,18 @@ export default {
   /** Ask first, so that nobody is hugged while they are cooking. Then walk over, and both bears do it at the same moment. */
   // ------------------------------------------------------------ doing something big together: a festival, the cart, a dance
   /** Ask the other player to come along. True if they do: then their device starts the same thing at the same moment. */
-  async along(kind, data, text, ic, secs = 10) {
-    const G = this.G, D = G.duo; if (!D.live || D.puppets.size || this.inv) return false; const n = (this.inv = { id: Math.random().toString(36).slice(2, 8), kind }); D.send('along', { s: 'ask', id: n.id, kind, data, text, ic }); G.lock('along'); const chip = D.chip(`Is ${D.name} coming too?`, ico(D.them), { text: 'Go alone', act: () => { n.ans = 'no'; } });
-    try { let t = 0; while (!n.ans && D.live && (t += 0.05) < secs) await G.sched.wait(0.05); } finally { chip.remove(); G.unlock('along'); this.inv = null; } if (n.ans !== 'yes') { D.send('along', { s: 'end', id: n.id }); if (n.ans === 'busy') G.ui.toast(`${D.name} is a bit busy just now`, D.them); return false; } return true;
+  async along(kind, data, text, ic, secs = 10, words = {}) {
+    const G = this.G, D = G.duo; if (!D.live || D.puppets.size || this.inv) return false; const n = (this.inv = { id: Math.random().toString(36).slice(2, 8), kind, key: JSON.stringify(data) }); D.send('along', { s: 'ask', id: n.id, kind, data, text, ic }); G.lock('along'); const chip = D.chip(words.wait || `Is ${D.name} coming too?`, ico(D.them), { text: words.alone || 'Go alone', act: () => { n.ans = 'stop'; } });
+    try { let t = 0; while (!n.ans && D.live && (t += 0.05) < secs) await G.sched.wait(0.05); } finally { chip.remove(); G.unlock('along'); this.inv = null; } if (n.ans !== 'yes') { D.send('along', { s: 'end', id: n.id }); if (n.ans === 'busy') G.ui.toast(`${D.name} is a bit busy just now`, D.them); return false; } return n.both ? 'both' : true;
+  },
+  /** A little invitation that nobody has to wait for. on(answer) hears yes, no or busy. Returns a way to take it back. */
+  nudge(kind, data, text, ic, on, secs = 25) {
+    const D = this.G.duo; if (!D.live) return () => {}; const n = { id: Math.random().toString(36).slice(2, 8), on }; this.little = n; D.send('along', { s: 'ask', id: n.id, kind, data, text, ic }); const end = () => { if (this.little !== n) return; this.little = null; D.send('along', { s: 'end', id: n.id }); }; this.G.sched.after(secs, end); return end;
   },
   _along(d) {
-    const G = this.G, D = G.duo, n = this.inv, go = { fest: (q) => G.festivals[q.w](q.i, true), cart: (q) => G.animals.ride.trip(q.to, true), song: () => G.evenings.song(true) }[d.kind], end = () => { this.come?.chip.remove(); this.come = null; };
-    if (d.s === 'yes' || d.s === 'busy' || d.s === 'no') { if (n?.id === d.id) n.ans = d.s; return; } if (d.s === 'end') { if (this.come?.id === d.id) end(); return; }
-    if (n) { if (n.kind === d.kind) { D.send('along', { s: 'yes', id: d.id }); n.ans = 'yes'; } else D.send('along', { s: 'busy', id: d.id }); return; } if (!go || !this.free) return D.send('along', { s: 'busy', id: d.id });
+    const G = this.G, D = G.duo, n = this.inv, go = { fest: (q) => G.festivals[q.w](q.i, true), cart: (q) => G.animals.ride.trip(q.to, true), song: () => G.evenings.song(true), hose: (q) => G.hose.take(q.r), heave: (q) => G.heave.run(q, false), tree: () => G.heart.bloom() }[d.kind], end = () => { this.come?.chip.remove(); this.come = null; };
+    if (d.s === 'yes' || d.s === 'busy' || d.s === 'no') { if (n?.id === d.id) n.ans = d.s; else if (this.little?.id === d.id) { const q = this.little; this.little = null; q.on?.(d.s); } return; } if (d.s === 'end') { if (this.come?.id === d.id) end(); return; }
+    if (n) { if (n.kind === d.kind && n.key === JSON.stringify(d.data)) { D.send('along', { s: 'yes', id: d.id }); n.ans = 'yes'; n.both = true; } else D.send('along', { s: 'busy', id: d.id }); return; } if (!go || !this.free) return D.send('along', { s: 'busy', id: d.id });
     end(); G.audio.sfx('bell', { vol: 0.7 }); const c = (this.come = { id: d.id }); c.chip = D.chip(d.text, ico(d.ic), { text: 'Not now', act: () => { end(); D.send('along', { s: 'no', id: d.id }); } }); c.chip.append(el('button.btn', { text: 'Come along!', onclick: () => { if (this.come !== c) return; end(); if (!this.free) return D.send('along', { s: 'busy', id: d.id }); D.send('along', { s: 'yes', id: d.id }); G.farm?.cancel?.(); G.player.stop(); go(d.data || {}); } }));
   },
   async love(kind) {
@@ -67,7 +71,7 @@ export default {
     if (n) { if (D.lead) return D.send('love', { s: 'ans', id: d.id, yes: false }); n.over = true; this.asking = null; } // Both asked at the same moment: one of the two wins.
     if (!this.free) return D.send('love', { s: 'ans', id: d.id, yes: false }); const h = (this.hug = { id: d.id }); D.send('love', { s: 'ans', id: d.id, yes: true }); G.lock('love'); G.farm?.cancel?.(); try { P.stop(); await P.faceTo(G.partner, 0.2); G.ui.emote(P, 'surprise', 0.9); let t = 0; while (!h.go && D.live && (t += 0.05) < 7) { await G.sched.wait(0.05); if (!P.walking) P.faceTo(G.partner, 0.05); } if (h.go) await this._do(d.kind); } finally { this.hug = null; G.unlock('love'); }
   },
-  async _do(kind) { const G = this.G, P = G.player, [an, dur, snd] = LOVE[kind]; await P.faceTo(G.partner, 0.08); G.audio.sfx(snd); P.play(an, { dur }); G.ui.emote(P, 'heart', Math.min(2, dur)); P.creature.face?.('love'); if (kind === 'hug') { P.creature.press?.(G.partner.pos); G.partner.creature.press?.(P.pos); } await G.sched.wait(dur); P.creature.face?.('neutral'); G.bus.emit('love', kind); },
+  async _do(kind) { const G = this.G, P = G.player, [an, dur, snd] = LOVE[kind]; const back = kind === 'sit' ? G.heart?.view() : null; await P.faceTo(G.partner, 0.08); G.audio.sfx(snd); P.play(an, { dur }); G.ui.emote(P, 'heart', Math.min(2, dur)); P.creature.face?.('love'); if (kind === 'hug') { P.creature.press?.(G.partner.pos); G.partner.creature.press?.(P.pos); } await G.sched.wait(dur); back?.(); P.creature.face?.('neutral'); G.bus.emit('love', kind); },
   async snack() {
     const G = this.G, D = G.duo, p = G.partner, k = await G.ui.pickItem({ title: `A snack for ${p.name}`, filter: (q) => ['dish', 'crop', 'pantry', 'forage'].includes(item(q).cat) && !item(q).tags.includes('material'), empty: 'There are no snacks in the backpack yet. Shall we cook something together?' }); if (!k || !D.live || !G.take(k)) return;
     G.stat('snacks'); G.audio.sfx('pop'); D.send('snack', { k }); await G.player.faceTo(p, 0.15); G.player.play('wave', { dur: 1 }); G.ui.emote(G.player, 'heart'); G.ui.toast(`You gave ${p.name} ${itemName(k).toLowerCase()}`, k); G.bus.emit('love', 'snack');

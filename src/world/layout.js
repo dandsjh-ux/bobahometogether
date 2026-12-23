@@ -50,6 +50,8 @@ export const PATHS = [
 export const onPath = (x, z) => PATHS.some((p) => x >= p.x && x < p.x + p.w && z >= p.z && z < p.z + p.d);
 
 // The cottage. The first room is 7 x 6 m, centred here. The house may grow to fill `reach`.
+/** Things for two on the front lawn: the garden pump with its hose, and the heart tree with its sign. */
+export const PUMP = { x: 21.9, z: 29.9 }, HEART = { x: 31.25, z: 28, sign: { x: 31.25, z: 29.95 } };
 export const COTTAGE = { x: 24, z: 21.5, w: 7, d: 6, face: S, door: { x: 24, z: 25.4 }, reach: { x: 16.5, z: 16.5, w: 15, d: 9.4 } };
 export const HOME = {
   postbox: { x: 27.2, z: 28.6 }, crate: { x: 29.2, z: 28.8 }, bench: { x: 20.4, z: 27.2, face: S },

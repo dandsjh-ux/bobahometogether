@@ -10,6 +10,7 @@ three.js + plain JavaScript modules, bundled by esbuild into `build/game.js`. A 
 - **`src/together/refresh.js`** puts the picture right after a change from the other side. New shared state that can be seen needs a line there.
 - **`G.partner.remote`** is true while somebody plays that bear. Its `walkTo`, `play`, `place` and speech then do nothing here.
 - **`G.mate.along(kind, data, text, icon)`** asks the other player to come to something big. **`G.game2`** (`src/together/games.js`) runs the games for two. A game is `{id, name, icon, text, how, coop?, world?, make(T)}`; `T.send/on` is ordered and never lost, `T.cast/hear` is quick and may be lost, `T.rng` is the same on both sides, `T.finish({win, stars, best, text})` ends it.
+- **Farming for two:** `src/together/hose.js` (`G.hose`, roles `hose` and `pump`, nothing saved), `src/together/hearttree.js` with `heartshape.js` (`G.heart`, saved in `state.heart: {n, bo, ba, bloom}`) and `src/together/heave.js` (`G.heave`). Enormous crops are `state.farm.big`; which crops can grow so large, and how large, is `WHOPPERS` in `src/systems/farm/tiles.js`. In heave-ho exactly one device counts the pulls and calls `G.farm.heaved()`; after a break the one with fewer pulls gives way. `src/together/beat.js` is the big round button with the closing ring.
 - **Without a server** (`?fresh`) the game runs for one player with a temporary save. Only for tests.
 
 ## Rules for every module
@@ -78,4 +79,4 @@ three.js + plain JavaScript modules, bundled by esbuild into `build/game.js`. A 
 
 `node tools/build.mjs --dev` then `node tools/try.mjs "fresh&hour=10&at=24,34" script.mjs`. Address options: `fresh` (temporary save, skips the introduction), `day=15`, `hour=18.5`, `weather=rain`, `at=x,z,yaw,dist,pitch`, `items=wood*50,carrot:1*3`, `buttons=5000`, `all` (everything unlocked and built), `q=high|standard|light`, `who=ba`, `notips`. In the page: `__G`, `await __step(seconds)`.
 
-With two players: `node tools/duo.mjs script.mjs` starts a real server and two copies of Chrome. See `tests/games.mjs`, `tests/gamebreaks.mjs`, `tests/shutdowns.mjs` and `tools/chaos.mjs` (the tutorial while everything goes wrong).
+With two players: `node tools/duo.mjs script.mjs` starts a real server and two copies of Chrome. See `tests/games.mjs`, `tests/gamebreaks.mjs`, `tests/farmtogether.mjs` (`ONLY=cuts` or `ONLY=stress` breaks the connection on purpose), `tests/shutdowns.mjs` and `tools/chaos.mjs` (the tutorial while everything goes wrong).
