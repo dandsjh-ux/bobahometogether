@@ -1,3 +1,4 @@
-* text=auto eol=lf
-*.png binary
-*.woff2 binary
+* text=auto
+*.sh text eol=lf
+*.mjs text eol=lf
+*.js text eol=lf
