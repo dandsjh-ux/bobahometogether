@@ -1,11 +1,21 @@
 # How the code fits together
 
-Single-player, offline, three.js + plain JavaScript modules, bundled by esbuild into `build/game.js` so the page opens straight from disk. No server, no downloads at run time, no external files except `fonts/` and `icons/`. **Every model, texture, icon and sound is made by code.**
+three.js + plain JavaScript modules, bundled by esbuild into `build/game.js`. A small Node server (`build/server.mjs`) gives out the page and keeps two players in step. No other downloads at run time. **Every model, texture, icon and sound is made by code.**
+
+## Two players
+
+- **One world, two copies.** `G.state` is plain JSON. `src/net/link.js` compares it with the last known shared copy a few times a second and sends only the differences (`src/net/sync.js`: numbers travel as "plus 5", lists of things with an `id` or `n` item by item). The server (`server/homes.mjs`) puts everybody's changes in one order, sends them on and saves them in SQLite (`server/store.mjs`). `MINE` in `sync.js` lists what is never shared, such as settings.
+- **Nothing gets lost.** Changes stay in a list until the server confirms them, and are sent again after a break. The server ignores what it already has. A server that comes back with an older world asks the device for its newer one (`want`), and a server without the home gets it back (`create` with code and uid).
+- **`G.duo`** (`src/together/duo.js`): `on` (two-player build), `live` (the other one is here now), `lead` (one device looks after the clock and gives things out), `send/hear` for messages, `both([step, page])` and `meet(key)` to wait for each other, `puppet(token)/unpuppet(token)` to move the other bear yourself during a scene, `night()`. Give out new numbers with `G.duo.uid(obj, key)`.
+- **`src/together/refresh.js`** puts the picture right after a change from the other side. New shared state that can be seen needs a line there.
+- **`G.partner.remote`** is true while somebody plays that bear. Its `walkTo`, `play`, `place` and speech then do nothing here.
+- **`G.mate.along(kind, data, text, icon)`** asks the other player to come to something big. **`G.game2`** (`src/together/games.js`) runs the games for two. A game is `{id, name, icon, text, how, coop?, world?, make(T)}`; `T.send/on` is ordered and never lost, `T.cast/hear` is quick and may be lost, `T.rng` is the same on both sides, `T.finish({win, stars, best, text})` ends it.
+- **Without a server** (`?fresh`) the game runs for one player with a temporary save. Only for tests.
 
 ## Rules for every module
 
 1. A module is a *feature*: `export default { id, defaults(state), init(G), start(G), update(G, dt), minute(G, min), night(G, news), morning(G, news, {allNight, newSeason}), beforeSave(G) }`. All parts are optional. `init` runs once in the order of `src/features.js`, then every `start`. Set your alias in `init` (`G.farm = this`).
-2. Save data lives in `G.state[yourId]` (from `defaults`), plain JSON only. The game autosaves every 10 s, at night, on hiding the page and on `G.save()`. Call `G.save()` after anything the player would hate to lose.
+2. Save data lives in `G.state[yourId]` (from `defaults`), plain JSON only. Changes are sent within a second, and at once after `G.save()`. Call `G.save()` after anything the player would hate to lose.
 3. Other features may be missing or half-built. Call across with optional chaining: `G.kitchen?.open?.('pan')`. Never import another feature's file; import only `core/*`, `data/*`, `gfx/kit.js`, `world/layout.js`, `world/ground.js`, `ui/ui.js` (`ico`, `icon`).
 4. Gameplay time uses `G.sched` (`wait`, `after`, `every`, `tween`) or `update(dt)`, **never** `setTimeout`, `Date.now()` or your own `requestAnimationFrame`: tests step the clock by hand.
 5. Money and items only through `G.pay / G.earn / G.add / G.take`.
@@ -67,3 +77,5 @@ Single-player, offline, three.js + plain JavaScript modules, bundled by esbuild 
 ## Testing
 
 `node tools/build.mjs --dev` then `node tools/try.mjs "fresh&hour=10&at=24,34" script.mjs`. Address options: `fresh` (temporary save, skips the introduction), `day=15`, `hour=18.5`, `weather=rain`, `at=x,z,yaw,dist,pitch`, `items=wood*50,carrot:1*3`, `buttons=5000`, `all` (everything unlocked and built), `q=high|standard|light`, `who=ba`, `notips`. In the page: `__G`, `await __step(seconds)`.
+
+With two players: `node tools/duo.mjs script.mjs` starts a real server and two copies of Chrome. See `tests/games.mjs`, `tests/gamebreaks.mjs`, `tests/shutdowns.mjs` and `tools/chaos.mjs` (the tutorial while everything goes wrong).

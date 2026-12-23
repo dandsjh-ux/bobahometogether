@@ -1,14 +1,33 @@
-# Bo and Ba's Home
+# Bo and Ba's Home, Together
 
 A cosy life builder about two small, round, very fluffy bears who inherit a cottage beside an overgrown valley. Clear the land, plant it, cook what grows, fill the house with rooms and animals, and become part of a village of twelve neighbours.
 
-**One player. Plays offline. Saves on your device by itself.** You play Bo or Ba; the other bear lives with you, keeps you company, helps and explains things in speech bubbles. You can swap at any time.
+**Two players, on two devices, in the same little world at the same time.** One of you is Bo, the other one is Ba. An Android tablet at home is the server and keeps everything, so there is nothing to pay for and nothing on the internet.
 
-## Play
+**[How to set up the tablet, start it and stop it](TABLET-SERVER.md)**
 
-**On a computer:** download this repository (Code, Download ZIP), unpack it and double-click `index.html`. No installation and no internet needed.
+## Playing together
 
-**On a tablet:** open the game from a web address once (for example GitHub Pages for this repository), then choose *Add to Home Screen*. After that first visit it opens full screen and works with no internet.
+- **The first evening is for both of you.** A pony brings you to the cottage, and every step of the tutorial waits until you have both done your part.
+- **One shared world.** Farm, house, animals, money, letters and friendships belong to you both, and you see each other's changes at once.
+- **Tap your partner's picture** to hug, dance, talk, share a snack, call them over or play a game.
+- **Festivals, the pony cart and Fig's slow dance:** when one of you starts, the other one is asked to come along.
+- **Night comes when you are both in bed.** If only one of you is playing, it comes straight away.
+- **You can play alone, too.** The other bear then keeps you company and helps, until its player is back.
+
+## Seven games for two
+
+| Game | |
+| --- | --- |
+| Quilt Pairs | Find the matching patches |
+| Four Buttons in a Row | Drop buttons, and line up four |
+| Doodle and Guess | One draws, the other one guesses |
+| Blanket Bounce | Hold a blanket together and catch what falls |
+| Cake Tower | Take turns, and stack it sky high |
+| Two Peas in a Pod | How well do you know each other? |
+| Hide and Seek | Hide on the farm, dressed as a bush |
+
+They open once the tutorial is finished: tap your partner's picture, then *Play a game*. The neighbours' own games are still there as well.
 
 | | Tablet | Computer |
 | --- | --- | --- |
@@ -16,26 +35,25 @@ A cosy life builder about two small, round, very fluffy bears who inherit a cott
 | Do the obvious thing | Big round button | E, or the button |
 | Use a tool | Choose it, then drag over the land | The same with the mouse, or keys 1 to 8 |
 | Look, zoom | Drag on the right side, pinch | Drag, mouse wheel |
-| Be nice to the other bear | Tap the bear or the round picture | Click |
 
-One real second is one game minute. The clock stops in windows, talks, cooking, decorating and minigames, and when you leave.
+## Trying it on a computer
 
-## Saving
+With [Node](https://nodejs.org) 22.13 or newer, and no other installation:
 
-- The game saves every ten seconds, every night, after anything important, and when you leave or lock the screen.
-- Two alternating save slots are kept, so a crash while saving cannot spoil the game.
-- A copy of each morning is kept for 14 days: Settings, My game.
-- *Download* there saves the whole valley as a small file, and *Choose file* opens it on another device.
-- Nothing is sent anywhere. Clearing the browser's data removes the saves, so download a copy first.
-- A game opened from disk and the same game opened from a web address keep separate saves. Move between them with the download file.
+    node build/server.mjs      # then open http://localhost:8830 in two browsers
+
+The home is then kept in the folder `data`.
 
 ## For grown-up tinkerers
 
-Plain JavaScript and three.js. All models, textures, icons, music and sounds are made by code in this repository.
+Plain JavaScript and three.js. All models, textures, icons, music and sounds are made by code in this repository. The server is one file with no dependencies, and uses the SQLite inside Node.
 
     npm install
-    npm run build      # writes build/game.js, build/style.css and sw.js
-    npm run serve      # http://localhost:8820, also for a tablet on the same Wi-Fi
+    npm run build                                  # writes build/
+    npm test                                       # the server, and the shared world
+    node tools/duo.mjs tests/games.mjs             # two real browsers play all the games for two
+    node tools/duo.mjs tests/gamebreaks.mjs        # the same, while things go wrong
+    PART=1 node tools/duo.mjs tests/shutdowns.mjs  # the server is switched off and on (PART 1 to 3)
 
 `ARCHITECTURE.md` explains how the parts fit together. Prices, crops, recipes, neighbours and all the words are in `src/data`.
 
