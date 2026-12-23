@@ -8,8 +8,8 @@ You may switch it off whenever you like. **Nothing is lost.**
 
 The app is one file, `BoAndBa.apk` (65 MB). It needs Android 7 or newer.
 
-1. **Copy the file to the tablet**, with a USB cable, Google Drive or any other way you like.
-2. **Open it on the tablet**, in Files or in Drive. Android asks whether that app may install other apps: say yes, go back, and tap **Install**. If Play Protect says that it doesn't know this app, tap *More details*, then *Install anyway*. That is normal for an app that isn't from the Play Store.
+1. **On the tablet, tap this: [Download the app](https://github.com/dandsjh-ux/bobahometogether/raw/app/BoAndBa.apk).** If the browser warns that this type of file may be harmful, choose *Download anyway*: it says that about every app file.
+2. **Open the file** from the browser's note about the download, or in Files, Downloads. Android asks whether the browser may install other apps: say yes, go back, and tap **Install**. If Play Protect says that it doesn't know this app, tap *More details*, then *Install anyway*. That is normal for an app that isn't from the Play Store.
    *On newer Samsung tablets, "Auto Blocker" may stop you. It is in Settings, Security and privacy. Switch it off, install the app, and switch it on again.*
 3. **Open the app.** When it asks to send notifications, say **Allow**. The note at the top of the screen then shows that the game is on, and lets you switch it off.
 4. Go back to the app once and tap **Keep running while the screen is off**, then *Allow*. Otherwise Android may close the game while you play.
@@ -94,6 +94,6 @@ There is no password: anybody on your Wi-Fi who knows the address can open the g
 
 ## A newer app
 
-You will hardly ever need one, because **Look for a newer version** fetches the game itself. If you do, install the new file over the old app, without removing the old one first. Your home stays.
+You will hardly ever need one, because **Look for a newer version** fetches the game itself. If you do, [download the app](https://github.com/dandsjh-ux/bobahometogether/raw/app/BoAndBa.apk) again and install it over the old one, without removing that first. Your home stays.
 
 Google plans to be stricter about apps from outside the Play Store in 2027. Installing a newer app file may then need a [one-time setting](https://developer.android.com/developer-verification/guides/faq#advanced-flow) on the tablet, or a USB cable. An app that is already there keeps working.

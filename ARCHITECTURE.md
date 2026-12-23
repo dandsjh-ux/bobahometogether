@@ -84,6 +84,7 @@ three.js + plain JavaScript modules, bundled by esbuild into `build/game.js`. A 
 - `GameService.java`: keeps the server going. The server gets `BOBA_APP`, a word it repeats in `/healthz`, so that a server in another app is never mistaken for our own. It saves and stops when its standard input closes: that also happens when Android removes the app.
 - `MainActivity.java`: the screen. Tapping the icon starts the service and opens the browser as soon as the server answers.
 - **The signing key is not in this repository.** Android only installs an update that is signed with the same key, so keep the folder `bobahome-signing-key` safe.
+- The finished app is in the branch `app`, which holds nothing else and never gets merged, so that `main` stays small. A new version replaces that branch with one new commit.
 - **Pushing to `main` is a release.** The app's *Look for a newer version* takes `index.html`, `manifest.webmanifest`, `build/`, `fonts/` and `icons/` from there, whenever `build/version.txt` differs. Run `node tools/build.mjs` first.
 
 ## Testing

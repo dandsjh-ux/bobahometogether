@@ -4,6 +4,8 @@ A cosy life builder about two small, round, very fluffy bears who inherit a cott
 
 **Two players, on two devices, in the same little world at the same time.** One of you is Bo, the other one is Ba. An Android tablet at home is the server and keeps everything, so there is nothing to pay for and nothing on the internet. Its app starts the server and opens the game in the browser with one tap.
 
+**[Download the Android app](https://github.com/dandsjh-ux/bobahometogether/raw/app/BoAndBa.apk)** (65 MB)
+
 **[How to put the app on the tablet, start it and stop it](TABLET-SERVER.md)** (or, without the app, [with Termux](TERMUX.md))
 
 ## Playing together
