@@ -59,7 +59,7 @@ export default {
     const h = R.steps || R.hatch; if (h && h.to === from) return R.steps ? { x: h.x + 1.2, z: h.z + 1.5, face: 0.6 } : { x: h.x - 1.3, z: h.z, face: -PI / 2 }; return { x: 0, z: 0, face: 0 };
   },
   async go(to, from) {
-    const G = this.G; if (this._going) return; this._going = true; this.unseat(); G.audio.sfx('door'); try {
+    const G = this.G; if (this._going) return; if (G.game2?.cur) return G.ui.toast('We’re playing outside just now', 'gamepad'); this._going = true; this.unseat(); G.audio.sfx('door'); try {
       if (to === 'out') await G.world.enter('out', COTTAGE.door.x, COTTAGE.door.z + 0.9, 0); else { const p = this.entry(to, from), f = this.R[to].grid.nearestFree(p.x, p.z, 3) || p; await G.world.enter(locOf(to), f.x, f.z, p.face); if (from === 'out') { G.cam.want.yaw = 0; G.cam.snap(); } }
     } finally { this._going = false; }
   },

@@ -60,7 +60,7 @@ wss.on('connection', (ws, q) => {
     }
   }
 });
-setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 20000).unref(); setInterval(() => { for (const ws of wss.clients) ws.fill?.(); }, 1000).unref();
+setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 4500).unref(); setInterval(() => { for (const ws of wss.clients) ws.fill?.(); }, 1000).unref();
 
 // ------------------------------------------------------------ starting and stopping
 server.on('error', (e) => { console.log(e.code === 'EADDRINUSE' ? `The game is already running here. Open http://localhost:${port}` : e.message); process.exit(e.code === 'EADDRINUSE' ? 3 : 1); });

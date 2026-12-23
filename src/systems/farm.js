@@ -74,7 +74,7 @@ export default {
   _y(x, z) { return this.G.world.height(x, z); },
   _showOb(o) { const oneD = o.w === 1 && o.d === 1, id = 'ob' + o.id, r = hash01('r', o.x, o.z); this.pool.put(id, `ob_${o.kind}${o.look}`, { x: o.cx, z: o.cz, y: this._y(o.cx, o.cz), ry: oneD ? r * 6.28 : o.turn ? Math.PI / 2 : (OBS[o.kind].turned ? 0 : Math.floor(r * 4) * Math.PI / 2), s: 0.92 + r * 0.16 }); if (OBS[o.kind].block) this.G.world.grid.block(id, { x: o.cx, z: o.cz, w: o.w * 0.82, d: o.d * 0.82 }); },
   _show(i) {
-    const T = this.T, x = tx(i) + 0.5, z = tz(i) + 0.5, y = this._y(x, z); const was = this.pool.has('so' + i); if (T.soil[i]) this._earth(i); else this.pool.drop('so' + i); if (was !== !!T.soil[i]) for (const [a, b] of SIDES) { const j = idx(tx(i) + a, tz(i) + b); if (j >= 0 && this.pool.has('so' + j)) this._earth(j); }
+    this.dirty = true; const T = this.T, x = tx(i) + 0.5, z = tz(i) + 0.5, y = this._y(x, z); const was = this.pool.has('so' + i); if (T.soil[i]) this._earth(i); else this.pool.drop('so' + i); if (was !== !!T.soil[i]) for (const [a, b] of SIDES) { const j = idx(tx(i) + a, tz(i) + b); if (j >= 0 && this.pool.has('so' + j)) this._earth(j); }
     const c = T.crop[i]; if (c) { const id = CROP_LIST[c - 1], C = CROPS[id], k = T.age[i] / C.days, type = T.wild[i] && k < 1 ? 'cr_mystery' : T.age[i] === 0 ? 'cr_seed' : cropType(id, k >= 1 ? 3 : k < 0.45 ? 1 : 2); this.pool.put('cr' + i, type, { x, z, y: y + 0.06, ry: hash01('c', i) * 6.28, s: 0.94 + hash01('d', i) * 0.12 }); } else this.pool.drop('cr' + i);
     const f = this.s.flowers[i]; if (f) { const col = FLOWER_COLOURS.find((q) => q[0] === f.c)?.[2] || '#fff'; this.pool.put('fl' + i, f.a < 1 ? 'fl_sprout' : !this._bloom(f) ? (this.G.time.season === 3 && f.f !== 'snowdrop' ? 'fl_rest' : `fl_${f.f}1`) : `fl_${f.f}2`, { x, z, y, ry: hash01('f', i) * 6.28, s: 1.15, tint: col }); } else this.pool.drop('fl' + i);
     const p = this.things.get(i); if (p?.k === 'sp') this.pool.put('sp' + i, 'sp_' + p.p.k, { x, z, y: y + (T.soil[i] ? 0.06 : 0) }); else this.pool.drop('sp' + i);
@@ -138,7 +138,7 @@ export default {
     while (!o.gone && o.hit < need) {
       if (A === G.player && this.stopped) return; o.hit++; const p = A.play(push ? 'push' : tool === 'sickle' ? 'sickle' : tool === 'axe' ? 'chop' : 'hammer', { dur: O.dur }); G.sched.after(O.dur * 0.55, () => { G.audio.sfx(o.hit >= need ? O.end || O.sound : O.sound); this._burst(o.cx, 0.35, o.cz, O.chip, o.hit >= need ? 12 : 5); this._wobble(id); }); await p;
     }
-    if (o.gone) return; this.T.remove(o); G.world.grid.unblock(id); this._vanish(id); this._loot(o); G.stat('cleared'); G.bus.emit('clear', o.kind, o.cx, o.cz); this.dirty = true;
+    if (o.gone) return; this.T.remove(o); this.dirty = true; G.world.grid.unblock(id); this._vanish(id); this._loot(o); G.stat('cleared'); G.bus.emit('clear', o.kind, o.cx, o.cz); this.dirty = true;
     if (!this.T.left[o.plot]) this._plotDone(o.plot);
   },
   _loot(o) {

@@ -4879,7 +4879,7 @@ setInterval(() => {
     ws.alive = false;
     ws.ping();
   }
-}, 2e4).unref();
+}, 4500).unref();
 setInterval(() => {
   for (const ws of wss.clients) ws.fill?.();
 }, 1e3).unref();
