@@ -10,7 +10,7 @@ const memo = new Map(), nm = (id) => id.replace(/_/g, ' ');
 export function icon(id) { id = String(id || 'paw'); let r = memo.get(id); if (!r) { try { r = draw(id.split(':')[0] === 'k' || id.startsWith('g:') ? id : id.split(':')[0]); } catch { r = ''; } if (!r || r.length < 210) r = svg(P('M12 8L52 8Q58 8 57 14L58 50Q58 57 51 56L13 57Q6 57 7 50L7 14Q7 8 12 8Z', '#CBB7E0') + `<text x="32" y="44" text-anchor="middle" font-size="32" font-weight="800" font-family="Baloo 2" stroke="none" fill="#5A3B2E">${nm(id).charAt(0).toUpperCase()}</text>`); memo.set(id, r); } return r; }
 export const hasIcon = (id) => !icon(id).includes('<text');
 function draw(id) { let m;
- id = { mushroom: 'chanterelle', shell: 'scallop', day: 'clock', season: 'season0', basin: 'bath', icebox: 'fridge', seed: 'seedbag', em_wish: 'em_sparkle', em_star: 'em_sparkle', rod: 'minnow', mg_bun: 'k:scones', mg_parcel: 'gift', mg_seeds: 'seedbag', mg_fiddle: 'instrument', mg_quiet: 'quill', mg_timber: 'wood', mg_tea: 'teacup', mg_lily: 'nori', mg_snow: 'wx_snow' }[id] || id;
+ id = { mushroom: 'chanterelle', jam: 'k:jam', shell: 'scallop', day: 'clock', season: 'season0', basin: 'bath', icebox: 'fridge', seed: 'seedbag', em_wish: 'em_sparkle', em_star: 'em_sparkle', rod: 'minnow', mg_bun: 'k:scones', mg_parcel: 'gift', mg_seeds: 'seedbag', mg_fiddle: 'instrument', mg_quiet: 'quill', mg_timber: 'wood', mg_tea: 'teacup', mg_lily: 'nori', mg_snow: 'wx_snow' }[id] || id;
  if (THINGS[id]) return svg(THINGS[id]);
  if (FACES[id]) return svg(FACES[id]);
  if (id.startsWith('k:')) return svg(dishIcon({kind:id.slice(2)}));

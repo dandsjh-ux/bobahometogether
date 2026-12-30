@@ -36,9 +36,9 @@ export default {
   },
   minute(G, min) {
     const on = this.isMarket(); if (on !== this.on) { this.on = on; if (on && !this.m) this._dress(); if (this.m) this.m.visible = on; }
-    if (on && min === OPEN && !G.locked) { G.audio.sfx('bell'); G.ui.toast('The night market is open! Come down to the green', 'lantern'); }
+    if (on && min === OPEN && !G.locked) { G.audio.sfx('bell'); G.ui.toast(`The night market is open! ${G.charms.names()} have stalls tonight`, 'lantern'); }
   },
-  morning(G, news) { this.on = null; if (G.time.season === 1 && G.time.dayOfSeason === 2) news.push({ icon: 'lantern', text: 'Fig’s night market opens at eight o’clock tonight, and on every dry summer evening.' }); },
+  morning(G, news) { this.on = null; if (G.time.season === 1 && G.time.dayOfSeason === 2) news.push({ icon: 'lantern', text: 'Fig’s night market opens at eight o’clock tonight, and on every dry summer evening. Three of your neighbours will have stalls there, with things that you can’t find anywhere else.' }); },
   market() {
     const G = this.G, r = G.dayRng('nightmarket'), mix = (a, n) => [...a].sort(() => r() - 0.5).slice(0, n), lamps = Object.values(FURN).filter((f) => f.price > 0 && /lamp|lantern/.test(f.tags || '')), who = 'fig';
     const food = mix(FOOD.filter((i) => ITEMS[i] && ITEMS[i].sell <= 130), 5).map((i) => good(i, { base: Math.round(ITEMS[i].sell * 1.3) })), lights = mix(lamps, 6).map((f) => ({ kind: 'furn', id: f.id, name: f.name, base: Math.max(1, Math.round(f.price * 0.8)), desc: f.out ? 'It would look lovely in the garden. It will wait for you in your storage at home.' : 'It will be waiting in your storage at home.' }));

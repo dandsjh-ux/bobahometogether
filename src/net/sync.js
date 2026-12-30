@@ -17,8 +17,8 @@
 export const MINE = new Set(['who', 'settings', 'tips', 'played', 'last', 'v']);
 /** Paths that are never compared: the clock's minutes travel by themselves, and the chosen seed is each player's own. */
 const SKIP = new Set(['time.min', 'farm.seed', 'companion.act', 'companion.follow']);
-const COUNT = /^(buttons|ribbons|inv\.[^.]+|seen\.[^.]+|stats\.[^.]+|house\.store\.[^.]+|farm\.crate\.[^.]+|animals\.trough\.[^.]+|people\.p\.[^.]+\.pts|companion\.hugs|animals\.ring\.clears)$/;
-const FLOOR = /^(buttons|ribbons|inv\.|house\.store\.|farm\.crate\.|animals\.trough\.)/, GONE = /^(inv|house\.store|farm\.crate)\./;
+const COUNT = /^(buttons|ribbons|inv\.[^.]+|seen\.[^.]+|stats\.[^.]+|house\.store\.[^.]+|farm\.crate\.[^.]+|larder\.[^.]+\.[^.]+|animals\.trough\.[^.]+|people\.p\.[^.]+\.pts|companion\.hugs|animals\.ring\.clears)$/;
+const FLOOR = /^(buttons|ribbons|inv\.|house\.store\.|farm\.crate\.|larder\.|animals\.trough\.)/, GONE = /^(inv|house\.store|farm\.crate|larder\.[^.]+)\./;
 const MAX = new Set(['house.nid', 'house.best', 'animals.next']);
 const BAD = new Set(['__proto__', 'constructor', 'prototype']);
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);

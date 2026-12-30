@@ -1,11 +1,11 @@
 // Developer test runner for two players: the real server, and two separate copies of Chrome, one for each bear.
-//   node tools/duo.mjs [script.mjs] [--size 1180x820] [--keep]
+//   node tools/duo.mjs [script.mjs] [--size 1180x820] [--keep] [--db a-copy-of-a-save.db]
 // script.mjs:  export default async ({ bo, ba, both, server, sleep, log, until }) => { … }
 //   bo / ba: { page, ev(fn, ...args), shot(name), url, reload(), offline(on) }   both(fn, ...args) runs fn in both pages.
 //   server: { stop(), start(), kill(), port, dir }   until(fn, ms) waits until fn() gives something true.
 import puppeteer from 'puppeteer-core'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fork } from 'node:child_process'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), A = process.argv.slice(2), opt = (n, d) => { const i = A.indexOf('--' + n); return i < 0 ? d : A.splice(i, 2)[1]; };
-const [W, H] = opt('size', '1024x768').split('x').map(Number), query = opt('query', 'q=light&notips'), main = opt('server', 'server/index.mjs'), out = path.join(root, '.shots'); fs.mkdirSync(out, { recursive: true });
+const [W, H] = opt('size', '1024x768').split('x').map(Number), query = opt('query', 'q=light&notips'), main = opt('server', 'server/index.mjs'), db = opt('db', ''), out = path.join(root, '.shots'); fs.mkdirSync(out, { recursive: true });
 const CH = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome'].find((p) => fs.existsSync(p)), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (fn, ms = 20000, what = '') => { const t0 = Date.now(); for (;;) { let v; try { v = await fn(); } catch (e) { v = null; if (Date.now() - t0 > ms) throw e; } if (v) return v; if (Date.now() - t0 > ms) throw new Error(`waited ${ms / 1000} s for ${what || fn}`); await sleep(120); } };
 const server = { port: 9000 + Math.floor(Math.random() * 900), dir: fs.mkdtempSync(path.join(os.tmpdir(), 'bobaduo-')), proc: null,
@@ -15,6 +15,7 @@ const server = { port: 9000 + Math.floor(Math.random() * 900), dir: fs.mkdtempSy
 const app = opt('app', ''); if (app) { const { execFileSync } = await import('node:child_process'), P = 'home.boandba.together', adb = (...a) => execFileSync(process.env.ADB || 'adb', ['-s', app, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }), sh = (c) => { try { return adb('shell', c); } catch (e) { return String(e.stdout || ''); } };
   const up = () => fetch(`http://127.0.0.1:${server.port}/healthz`, { signal: AbortSignal.timeout(1500) }).then((r) => r.ok, () => false), tap = async (t) => { for (let i = 0; i < 8; i++) { sh('uiautomator dump /sdcard/u.xml'); const m = sh('cat /sdcard/u.xml').match(new RegExp(`text="${t}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`)); if (m) return sh(`input tap ${(+m[1] + +m[3]) / 2 | 0} ${(+m[2] + +m[4]) / 2 | 0}`); await sleep(400); } throw new Error('no button ' + t); };
   Object.assign(server, { port: 18830, sh, tap, up, async start() { adb('forward', 'tcp:18830', 'tcp:8830'); if (!(await up()) && !sh('pidof libnode.so').trim()) sh(`am start -n ${P}/.MainActivity`); await until(up, 20000, 'the app to start its server'); }, async stop() { sh(`am start -n ${P}/.MainActivity -a look`); await tap('Save and switch off'); await until(async () => !sh('pidof libnode.so').trim(), 30000, 'the app to stop its server'); }, async kill() { sh(`run-as ${P} kill -9 ${sh('pidof libnode.so').trim()}`); await sleep(150); } }); server.leave = true; }
+if (db) fs.copyFileSync(db, path.join(server.dir, 'bobahome.db')); // --db file: play on a copy of a real save
 let errs = 0; const brs = [];
 async function player(id) {
   const br = await puppeteer.launch({ executablePath: CH, headless: true, pipe: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', `--window-size=${W},${H}`] }); brs.push(br); const page = (await br.pages())[0] || (await br.newPage()); await page.setViewport({ width: W, height: H });

@@ -62,11 +62,13 @@ three.js + plain JavaScript modules, bundled by esbuild into `build/game.js`. A 
 | `G.evenings` | Fig's night market on dry summer evenings: `isMarket()`, `market()`, `song()`; festivals at home from year 3: `canHost()`, `host()` |
 | `G.buildings` | outside looks: `refresh()`, `prop(id)→Object3D` (bunting, lantern, stall, crate, cake, rowboat, snowbear, table, rug, paperboat, giftbox, telescope, keepsakes by plot id), `setFestival(id|null)`, `gardenGate(open)`, `houseStyle({wall,roof,door})` |
 | `G.house` | `give(furnitureId,n)`, `catalogue(opts)`, `seats(kind)→[{x,z,face,loc,pose,y}]`, `bedSpot(who)`, `has(furnitureId)`, `cosiness()`, `placeMode(on)`, `FURN` data |
-| `G.uses` | registry: `G.uses.stove = {icon, label, when?, act(G, piece)}`. The house makes a spot for every placed piece whose data has `use: 'stove'`. Known uses: `stove bowl teapot oven jampot cheesecrock mill mirror wardrobe bed sofa fridge radio bookshelf telescope arcade craft bath instrument homebook hearth` |
+| `G.uses` | registry: `G.uses.stove = {icon, label, when?, act(G, piece)}`. The house makes a spot for every placed piece whose data has `use: 'stove'`. Known uses: `stove bowl teapot oven jampot cheesecrock churn icebox cupboard chest mill mirror wardrobe bed sofa fridge radio bookshelf telescope arcade craft bath instrument homebook hearth` |
 | `G.farm` | `plotCleared(id) isClear(x,z) clearedCount() toolLevel(id) upgrade(id) setTool(id) reserve(id,{x,z,w,d})→bool release(id) flowers()→{total,white} cropsReady() waterAll()` |
 | `G.kitchen` | `open(station) learn(recipeId) known(id) eat(key) effect` |
-| `G.fishing` | `start(where) pondFish` |
-| `G.animals` | `openShop() list pet count(kind)` |
+| `G.larder` | what is kept at home instead of in the backpack: `open(place)` for `icebox cupboard chest`, `fetch(keys)` brings things back for cooking. `G.kitchen` cooks from there too |
+| `G.charms` | the six night market vendors, three each evening (`systems/nightstalls.js`): `open(id) use(item) on(item)` (working today) `owns(item)` (treasures) `tonight() names()` |
+| `G.fishing` | `start(where) pondFish`. Better rods widen the hours, seasons and weather (`_odds`) |
+| `G.animals` | `openShop() list pet count(kind)`. A pet is one animal on both devices: `rec.by` is the bear it follows, and that bear's device moves it (message `pet`) |
 | `G.people` | `actor(id) points(id) cups(id) addFriend(id,n) addOption({id,who,icon,text,when,act}) atWork(id) say(id,text) menu(id)` |
 | `G.post` | `send({id,from,title,text,items:{key:n},buttons,now})`, letters arrive in the postbox next morning |
 | `G.shops` | `open(shopId)` |

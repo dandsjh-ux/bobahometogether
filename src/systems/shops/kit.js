@@ -33,6 +33,7 @@ export const clothList = (G) => { const O = G.outfits; if (!O) return []; const 
 export const wardrobe = (G) => (G.state.wardrobe ??= {});
 /** How many the household has. */
 export function have(G, g) {
+  if (g.own) return g.own() ? 1 : 0;
   if (g.kind === 'item') return G.count(g.id);
   if (g.kind === 'furn') { const h = G.house; const n = h?.count?.(g.id) ?? h?.owned?.(g.id) ?? h?.has?.(g.id) ?? 0; return n === true ? 1 : Number(n) || 0; }
   if (g.kind === 'cloth') { const w = wardrobe(G)[g.id]; if (!w) return 0; return w === true || g.colour === undefined || !w.colours ? 1 : w.colours.includes(g.colour) ? 1 : 0; }

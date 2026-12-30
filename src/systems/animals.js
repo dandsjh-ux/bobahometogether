@@ -49,8 +49,8 @@ export default {
   at(id) { return this.s.list.filter((a) => KINDS[a.kind].home === id); },
   cap(id) { return HOMES[id].cap(this.G); },
   need(id) { return this.at(id).reduce((n, a) => n + KINDS[a.kind].feed, 0); },
-  /** A full trough lasts four days with everyone at home. */
-  max(id) { return this.need(id) * 4; },
+  /** A full trough lasts a whole week with everyone at home. */
+  max(id) { return this.need(id) * 7; },
   room(id) { return Math.max(0, this.max(id) - (this.s.trough[id] || 0)); },
   daysLeft(id) { const n = this.need(id); return n ? (this.s.trough[id] || 0) / n : 0; },
   beeGround() { return !!this.G.state.flags.all || !!this.G.farm?.plotCleared?.('bees'); },
@@ -80,8 +80,10 @@ export default {
   stampBees() { this.G.stamp('animals', 'bees'); },
   // ------------------------------------------------------------ moods
   cheerUp(rec, n) { rec.happy = clamp(rec.happy + n, 0, 100); if (rec.sulk && rec.happy >= 34 && !rec.hungry) rec.sulk = false; },
+  /** Moon hay: everybody has eaten for today, and is pleased about it. */
+  treatAll() { for (const a of this.s.list) { a.fedDay = this.G.time.day; a.hungry = 0; this.cheerUp(a, 15); } this.G.audio.sfx('pour', { rate: 0.8 }); this.yards.levels(); },
   petted(rec) { if (rec.petDay !== this.G.time.day) { rec.petDay = this.G.time.day; this.cheerUp(rec, rec.temper === 'cuddly' ? 5 : 3); this.G.bus.emit('pet', rec.id); } },
-  care(b) { this.petTip(); return care(this, b); },
+  care(b) { b.take?.(this.G.state.who); this.petTip(); return care(this, b); },
   petTip() { this.G.ui.tip('care', 'Drag along the fur to brush. Every animal has a favourite treat.'); },
   vol(a) { return clamp(1.15 - a.distTo(this.G.player) / 15, 0, 1); },
   call(b, k = 1) { if (b.actor && this.G.world.loc === 'out') this.G.audio.sfx(b.K.sound, { vol: this.vol(b.actor) * 0.7 * k, rate: 0.92 + b.n * 0.2 }); },
@@ -95,7 +97,7 @@ export default {
         const K = KINDS[a.kind]; let fed = graze || a.fedDay === day; if (!fed && (this.s.trough[id] || 0) >= K.feed) { this.s.trough[id] -= K.feed; fed = true; }
         if (fed) { a.hungry = 0; a.happy += 1; if (a.petDay !== day) a.happy = Math.max(Math.min(a.happy, 48), a.happy - 3); } else { a.hungry++; a.happy = Math.max(6, a.happy - 13); }
         a.happy = clamp(a.happy, 0, 100); if (a.hungry >= 2 || a.happy < 20) { if (!a.sulk) sad.push(a.name); a.sulk = true; } else if (a.sulk && a.happy >= 34) a.sulk = false;
-        if (fed && !a.sulk && K.gives) { a.since++; if (a.since >= K.every && a.goods.length < K.max) { const r = G.dayRng('goods' + a.id)(); const q = a.happy >= 88 ? (r < 0.08 ? ':2' : r < 0.36 ? ':1' : '') : a.happy >= 70 && r < 0.12 ? ':1' : ''; a.goods.push(K.gives + q); a.since = 0; got[K.gives] = (got[K.gives] || 0) + 1; } }
+        if (fed && !a.sulk && K.gives) { a.since++; if (a.since >= K.every && a.goods.length < K.max) { const r = G.dayRng('goods' + a.id)(); let q = a.happy >= 88 ? (r < 0.08 ? ':2' : r < 0.36 ? ':1' : '') : a.happy >= 70 && r < 0.12 ? ':1' : ''; if (G.charms?.on('cloverbell') && q !== ':2') q = r < 0.4 ? ':2' : ':1'; a.goods.push(K.gives + q); a.since = 0; got[K.gives] = (got[K.gives] || 0) + 1; } }
       }
     }
     const fl = G.farm?.flowers?.()?.total || 0; for (const h of this.s.hives) { if (h.ready >= HIVE.max) continue; h.since += 1; if (h.since >= HIVE.every - (fl >= 10 && G.time.season !== 3 ? 1 : 0)) { h.since = 0; h.ready++; got.honey = (got.honey || 0) + 1; } }

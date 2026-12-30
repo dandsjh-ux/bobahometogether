@@ -15,7 +15,7 @@ import { art, plan, reach } from './shops/art.js';
 import { TOOLS, LEVELS } from './shops/buildtext.js';
 import { WINGS, TOTAL, STEPS, BOOKS, LABELS, TALES, GOSSIP, BATH_TALK, BATH_SEASON, TEAS, COOKBOOKS } from './shops/museumdata.js';
 import { Shape, TOWN } from '../world/buildings/shape.js';
-const SPRING = { x: 151.5, z: 42, r: 2 }, ROD = [['Hazel rod', 0, 'The trusty old rod that came with the cottage.'], ['Copper reel', 350, 'It keeps your line steady, so fish don’t tug so hard.'], ['Willow and silver', 1400, 'Big fish think about it twice, and then they bite anyway.']];
+const SPRING = { x: 151.5, z: 42, r: 2 }, ROD = [['Hazel rod', 0, 'The trusty old rod that came with the cottage.'], ['Copper reel', 350, 'It keeps your line steady, and reaches fish that come out a little earlier or later, or in the season next door.'], ['Willow and silver', 1400, 'Any fish may bite, at any hour and in any season, and the big ones come much more often.']];
 const cloth = (o, c = 0) => ({ kind: 'cloth', id: o.id, colour: c, name: o.name, base: o.price, ribbons: o.ribbons, once: true, desc: `Something for the ${SLOTS.find((s) => s.id === o.slot).name.toLowerCase()}, and either bear can wear it.` });
 const furn = (f, off = 1) => ({ kind: 'furn', id: f.id, name: f.name, base: Math.max(1, Math.round((f.price || 0) * off)), ribbons: f.ribbons, desc: f.out === 'only' ? 'A lovely thing to put in your garden.' : 'It will be waiting in your storage at home.' });
 export default {

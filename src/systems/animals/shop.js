@@ -1,6 +1,7 @@
 // Alder's window: animals, feed and tack. He is enormous and very shy, so he lets the animals do the talking.
 import { el, rand, clamp, plural } from '../../core/util.js';
 import { ico } from '../../ui/ui.js';
+import { item } from '../../data/items.js';
 import { KINDS, HOMES, HIVE, HIVES, TEMPERS, TEMPER_IDS, SADDLES, TACK } from './data.js';
 import { portrait, clearPortraits, PIC } from './pics.js';
 const pick = (l) => l[Math.floor(rand() * l.length)];
@@ -43,11 +44,12 @@ export function openShop(sys) {
     async function buy() { if (gate) return; const nm = name.trim() || pick(K.names); if (!G.pay(K.price, 'animal')) return; gate = true; const first = !G.hasStamp('animals', kind), a = sys.adopt(kind, { name: nm, coat, temper, treat: pick(K.treats) }), art = portrait(G, kind, coat, 140, { bg: '#e6f2dc' }).toDataURL(); v.close(); w.refresh(); G.audio.sfx(K.sound); await G.ui.card({ title: `Welcome, ${a.name}!`, text: `${a.name} has trotted on ahead to ${H.the}. ${first ? 'Somewhere out there is a favourite treat just waiting to be discovered.' : 'The others are very pleased.'}`.replace('trotted', kind === 'duck' || kind === 'hen' ? 'waddled' : kind === 'rabbit' ? 'hopped' : 'trotted'), art: `<img src="${art}" style="width:100%;height:100%;border-radius:50%">`, button: `Hello, ${a.name}!` }); }
   }
   function feed(box) {
+    const PER = item('feed').buy;
     const day = Object.keys(HOMES).reduce((n, id) => n + sys.need(id), 0), room = Object.keys(HOMES).reduce((n, id) => n + (sys.built(id) ? sys.room(id) : 0), 0), have = G.count('feed');
     box.append(el('p.an-said', { text: day ? `Your animals eat ${day} feed on a rainy day. On dry days they munch the grass for free.` : 'You have no animals to feed just yet, but the feed will keep.' }), el('div.an-stock', {}, ico('feed'), el('span', { text: `In your backpack: ${have}` })));
     const row = (n, note, go, price, off) => el('div.row', {}, el('span.pic', { html: '' }, ico('feed', 'ico an-f')), el('div.grow', {}, el('b', { text: n }), el('small', { text: note })), el('button.btn', { disabled: off, onclick: go }, el('span.btncoin', {}, ico('button'), String(price))));
-    for (const [n, t] of [[10, 'A little paper bag'], [30, 'A good scoopful'], [90, 'A big sack, tied with ribbon']]) box.append(row(`${n} feed`, t, () => { if (G.pay(n * 3, 'feed')) { G.add('feed', n); w.refresh(); } }, n * 3));
-    if (day) box.append(row('Fill every trough', room ? `Alder's cart brings ${room} feed and tops up all your troughs` : 'Every trough is already full', () => { if (G.pay(room * 3, 'feed')) { for (const id in HOMES) if (sys.built(id)) sys.s.trough[id] += sys.room(id); sys.yards.levels(); G.ui.toast('All troughs are full', 'feed'); G.save(); w.refresh(); } }, room * 3, !room));
+    for (const [n, t] of [[10, 'A little paper bag'], [30, 'A good scoopful'], [90, 'A big sack, tied with ribbon']]) box.append(row(`${n} feed`, t, () => { if (G.pay(n * PER, 'feed')) { G.add('feed', n); w.refresh(); } }, n * PER));
+    if (day) box.append(row('Fill every trough', room ? `Alder's cart brings ${room} feed and tops up all your troughs` : 'Every trough is already full', () => { if (G.pay(room * PER, 'feed')) { for (const id in HOMES) if (sys.built(id)) sys.s.trough[id] += sys.room(id); sys.yards.levels(); G.ui.toast('All troughs are full', 'feed'); G.save(); w.refresh(); } }, room * PER, !room));
   }
   function tack(box) {
     const t = sys.s.tack, pony = sys.count('pony') > 0; for (const q of TACK) { const own = t[q.id], need = q.need === 'pony' && !pony; box.append(el('div.row', {}, el('span.pic', q.id === 'softbrush' ? { html: PIC.brush } : { html: CART }), el('div.grow', {}, el('b', { text: q.name }), el('small', { text: need ? `${q.note} You’ll need to have a pony first.` : q.note })), own ? el('b.an-own', { text: 'Yours' }) : el('button.btn', { disabled: need, onclick: () => { if (!G.pay(q.price, 'tack')) return; t[q.id] = true; G.audio.sfx('sparkle'); if (q.id === 'cart') { sys.ride.parkCart(); G.ui.toast('The cart is parked by your lane', 'paw'); } G.save(); w.refresh(); } }, el('span.btncoin', {}, ico('button'), String(q.price))))); }

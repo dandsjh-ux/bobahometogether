@@ -13,7 +13,7 @@ import { Pool } from './farm/pool.js';
 import { FM, markMat } from './farm/mats.js';
 import { soilGeo, soilTint } from './farm/earth.js';
 const TOOLS = { hoe: 'Hoe', can: 'Water', sickle: 'Sickle', axe: 'Axe', hammer: 'Hammer' }, LEVEL = ['Old', 'Copper', 'Silver', 'Starlight'];
-const MARK = { hoe: '#c98a5a', seed: '#8fd05a', can: '#6fb8ea', sickle: '#e9d25a', axe: '#e0a05a', hammer: '#b9b4c4', compost: '#a9764a', sprinkler: '#7fd0d8' };
+const MARK = { hoe: '#c98a5a', seed: '#8fd05a', can: '#6fb8ea', sickle: '#e9d25a', axe: '#e0a05a', hammer: '#b9b4c4', compost: '#a9764a', cut: '#e0785a', sprinkler: '#7fd0d8' };
 const MIXCOL = { 'red,white': 'pink', 'white,yellow': 'blue', 'red,yellow': 'pink', 'blue,red': 'purple', 'blue,pink': 'purple', 'blue,yellow': 'purple' };
 const SIDES = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 const around8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -28,7 +28,7 @@ export default {
   },
   get s() { return this.G.state.farm; },
   start(G) {
-    addCSS('.bagd{display:flex;gap:16px;align-items:center;min-height:86px}.bagd .pic{width:76px;height:76px;flex:none}.bagd b{font-size:24px;display:block}.bagd p{margin:2px 0 0}.bagh{margin:14px 0 8px}.crates{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:820px){.crates{grid-template-columns:1fr}}');
+    addCSS('.bagon{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:10px 0 0;font-size:19px;font-weight:700}.bagon .ico{width:36px;height:36px}.bagd{display:flex;gap:16px;align-items:center;min-height:86px}.bagd .pic{width:76px;height:76px;flex:none}.bagd b{font-size:24px;display:block}.bagd p{margin:2px 0 0}.bagh{margin:14px 0 8px}.crates{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:820px){.crates{grid-template-columns:1fr}}');
     const T = this.T, h = (x, z) => G.world.height(x, z);
     for (const o of T.obs) if (o && !o.gone) this._showOb(o);
     for (const o of this.s.trees) this._addTree(o); for (const k in this.s.flowers) this.things.set(+k, { k: 'fl' }); for (const p of this.s.spr) this.things.set(p.i, { k: 'sp', p }); for (const g of this.s.giants) this._showGiant(g);
@@ -37,6 +37,8 @@ export default {
     this.marks = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.98, 0.98).rotateX(-Math.PI / 2), markMat, 240); this.marks.count = 0; this.marks.frustumCulled = false; this.marks.renderOrder = 3; this.marks.setColorAt(0, new THREE.Color()); this.group.add(this.marks);
     // flying bits
     this.chips = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.06), FM.chip, 90); this.chips.frustumCulled = false; this.chips.count = 0; this.chipList = []; this.chips.setColorAt(0, new THREE.Color()); this.chips.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.chips.geometry.attributes.position.count * 3).fill(1), 3)); this.group.add(this.chips);
+    // water from the sprinklers
+    this.spray = new THREE.InstancedMesh(new THREE.SphereGeometry(0.042, 6, 4), new THREE.MeshBasicMaterial({ color: '#d3f0ff', transparent: true, opacity: 0.85, depthWrite: false }), 560); this.spray.count = 0; this.spray.visible = false; this.spray.frustumCulled = false; this.spray.renderOrder = 4; this.group.add(this.spray);
     // herb spiral and heap
     const sp = herbSpiral(); sp.position.set(HERB_AT.x, h(HERB_AT.x, HERB_AT.z), HERB_AT.z); const heap = heapModel(); heap.position.set(HEAP_AT.x, h(HEAP_AT.x, HEAP_AT.z), HEAP_AT.z); this.group.add(sp, heap);
     G.world.grid.block('herbs', { x: HERB_AT.x, z: HERB_AT.z, r: 1.15 }); G.world.grid.block('heap', { x: HEAP_AT.x, z: HEAP_AT.z, w: 1.6, d: 1.5 }); this._herbs();
@@ -46,7 +48,7 @@ export default {
     G.world.addSpot({ id: 'gardengate', x: HOME.gardenGate.x, z: HOME.gardenGate.z, r: 2, h: 1, priority: 2, icon: () => (G.state.flags.brasskey ? 'brasskey' : 'lock'), label: () => (G.state.flags.brasskey ? 'Unlock the gate' : 'A locked gate'), when: () => !G.state.flags.gardenopen, act: async () => { if (!G.state.flags.brasskey) { G.audio.sfx('knock'); return G.player.say(rand.pick(['[think] It’s locked. The key must be hiding somewhere nearby.', '[sad] This gate needs a small brass key to open it.'])); } G.state.flags.gardenopen = true; G.audio.sfx('gate'); G.player.play('point', { dur: 0.7 }); await G.buildings?.gardenGate?.(true); G.world.grid.unblock('gardengate'); G.save(true); } });
     this.spot = { x: 0, z: 0 }; G.world.addSpot({ id: 'farm', x: -99, z: -99, r: 1.75, h: 0.5, priority: -1, icon: () => this.here?.icon || 'paw', label: () => this.here?.label || '', when: () => !!this.here, act: () => this._actHere() }); this.spot = G.world.spots.get('farm');
     for (const id in this.s.keep) this._keepsake(id);
-    G.input.capture({ overStick: (p) => this._beside(p), down: (p) => this._down(p), move: (p) => this._move(p), up: (p, c) => this._up(p, c), key: (e) => this._key(e) });
+    G.input.capture({ overStick: (p) => this._beside(p), down: (p) => this._down(p), move: (p) => this._move(p), up: (p, c) => this._up(p, c), key: (e) => this._key(e), tap: (p) => { const i = !G.locked && p.g && G.world.loc === 'out' && G.world.zone === 'home' && ['paw', 'sprinkler'].includes(this.tool) ? this._tileAt(p) : -1; if (i < 0 || this.things.get(i)?.k !== 'sp' || Math.hypot(p.g.x - G.player.pos.x, p.g.z - G.player.pos.z) > 7) return false; this.moveSprinkler(i); return true; } });
     G.ui.addTab('bag', 'backpack', 'Backpack', () => this.openBag()); G.bus.on('key', (e) => { if (e.code === 'KeyB' || e.code === 'KeyI') this.openBag(); });
     G.bus.on('zone', () => this._ring()); G.bus.on('loc', () => { this.cancel(); this._ring(); }); G.bus.on('gain', () => this._ring()); G.bus.on('inv', () => this._ring()); G.bus.on('swap', () => this.cancel()); this._ring();
   },
@@ -100,6 +102,8 @@ export default {
       case 'hoe': if (T.soil[i] || th || T.giant[i]) return false; if (site < 0) return false; if (site > 0 && !bed) return SITES[site - 1]?.text || false; if (this.held.has(i)) return false; return true;
       case 'can': return !!T.soil[i] && !T.wet[i];
       case 'sickle': return this.isBig(i) ? `[surprised] Goodness, it’s enormous! I’ll need ${G.partner.name}’s help to pull this one up.` : this.ripe(i);
+      case 'cut': return !!T.crop[i] && !this.ripe(i); // the sickle again, on a plant that is still growing. Always asked about first.
+      case 'hammer': if (!T.soil[i]) return false; if (T.crop[i]) return '[think] Something is planted here. The sickle can cut it down first, and then I can flatten the earth.'; if (th) return '[think] The sprinkler is in the way. We could pick it up first.'; return true;
       case 'compost': return !!T.soil[i] && !T.feed[i] && G.count('compost') > 0;
       case 'sprinkler': return !T.crop[i] && !th && site >= 0 && !this.held.has(i) && G.count(this._spr()) > 0;
       case 'seed': {
@@ -111,7 +115,8 @@ export default {
       }
     } return false;
   },
-  _spr() { return this.G.count('sprinkler2') ? 'sprinkler2' : 'sprinkler1'; },
+  /** The kind of sprinkler in the bears' paws: the one chosen last, or else the best one. */
+  _spr() { return this.sprKind && this.G.count(this.sprKind) ? this.sprKind : this.G.count('sprinkler2') ? 'sprinkler2' : 'sprinkler1'; },
   /** Do the job on one tile, standing beside it already. */
   async _do(A, tool, i) {
     const G = this.G, T = this.T, x = tx(i) + 0.5, z = tz(i) + 0.5, o = T.obs[T.ob[i]], quick = 1; this.dirty = true;
@@ -119,6 +124,8 @@ export default {
     const L = this.toolLevel(tool), tiles = () => { const r = [i], add = (a, b) => { const j = idx(x + a, z + b); if (j >= 0 && this.check(tool, j) === true) r.push(j); }; if (L === 1) { const side = Math.abs(Math.sin(A.heading)) > 0.7; for (const s of [-1, 1]) add(side ? 0 : s, side ? s : 0); } else if (L > 1) { const R = L === 2 ? 1 : 2; for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) if (a || b) add(a, b); } return r; };
     if (tool === 'hoe') { G.audio.sfx('hoe'); await A.play('hoe', { dur: 0.36 * quick }); const dug = tiles(); for (const j of dug) { T.soil[j] = 1; T.wet[j] = G.time.wet && !isBed(tx(j), tz(j)) ? 1 : 0; this._show(j); this._pop('so' + j); } this._burst(x, 0.1, z, ['#a06f50', '#8a5f45'], 5); G.stat('dug'); G.bus.emit('dig', dug.length); }
     else if (tool === 'can') { G.audio.sfx('water'); this._drops(x, z); await A.play('water', { dur: 0.32 }); const l = tiles(); for (const j of l) { T.wet[j] = 1; this._show(j); } G.stat('watered', l.length); G.bus.emit('water', l.length); }
+    else if (tool === 'hammer') { const p = A.play('hammer', { dur: 0.34 }); await G.sched.wait(0.17); G.audio.sfx('hoe', { rate: 0.75 }); if (this.check('hammer', i) === true) { T.soil[i] = T.wet[i] = T.feed[i] = T.wild[i] = T.age[i] = 0; this._show(i); this._burst(x, 0.1, z, ['#a06f50', '#8fc75a'], 5); G.stat('flattened'); } await p; }
+    else if (tool === 'cut') { const p = A.play('sickle', { dur: 0.36 }); await G.sched.wait(0.18); if (this.check('cut', i) === true) { const id = CROP_LIST[T.crop[i] - 1]; G.audio.sfx('sickle'); G.add(T.wild[i] ? 'wildseeds' : id + '_seed', 1, { quiet: true }); T.crop[i] = T.age[i] = T.wild[i] = 0; delete this.s.big[i]; this._show(i); this._burst(x, 0.3, z, ['#8fc75a', '#d9cf7a'], 6); G.stat('cutdown'); } await p; }
     else if (tool === 'compost') { if (!G.take('compost')) return; G.audio.sfx('plant'); await A.play('plant', { dur: 0.28 }); T.feed[i] = 1; this._show(i); this._burst(x, 0.15, z, ['#7a5a40', '#8fae4a'], 5); }
     else if (tool === 'sprinkler') { const k = this._spr(); if (!G.take(k)) return; G.audio.sfx('build'); await A.play('plant', { dur: 0.3 }); const p = { i, k }; this.s.spr.push(p); this.things.set(i, { k: 'sp', p }); this._show(i); this._pop('sp' + i); this._sprinkle(p); }
     else if (tool === 'sickle' || tool === 'pick') { if (this.ripe(i) && !this.isBig(i)) await this._harvest(A, i); }
@@ -154,22 +161,28 @@ export default {
   // ------------------------------------------------------------ painting a job
   active() { const G = this.G; return this.tool !== 'paw' && G.world.loc === 'out' && G.world.zone === 'home' && !G.locked; },
   /** A finger on a tile this tool can work, close to the bear: that is a job, even on the walking side of the screen. */
-  _beside(p) { if (!this.active() || !p.g) return false; const i = this._tileAt(p), q = this.G.player.pos; return i >= 0 && Math.hypot(p.g.x - q.x, p.g.z - q.z) < 3 && this.check(this.tool, i) === true; },
+  _beside(p) { if (!this.active() || !p.g) return false; const i = this._tileAt(p), q = this.G.player.pos; return i >= 0 && Math.hypot(p.g.x - q.x, p.g.z - q.z) < 3 && (this.check(this.tool, i) === true || (this.tool === 'sickle' && this.check('cut', i) === true)); },
   _tileAt(p) { return p.g ? idx(p.g.x, p.g.z) : -1; },
-  _down(p) { if (!this.active() || p.button === 2) return false; const i = this._tileAt(p); if (i < 0) return false; this.paint = { list: [], last: null, start: i, why: null, n: 0 }; this._stroke(p); return true; },
+  _down(p) { if (!this.active() || p.button === 2) return false; const i = this._tileAt(p); if (i < 0) return false; this.paint = { list: [], cut: [], last: null, start: i, why: null, n: 0 }; this._stroke(p); return true; },
   _move(p) { if (this.paint) this._stroke(p); },
   _stroke(p) {
     const P = this.paint, i = this._tileAt(p); if (i < 0) return; const a = P.last ?? i, x0 = tx(a), z0 = tz(a), x1 = tx(i), z1 = tz(i), n = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0), 1); P.last = i;
-    for (let k = 0; k <= n; k++) { const j = idx(Math.round(x0 + ((x1 - x0) * k) / n), Math.round(z0 + ((z1 - z0) * k) / n)); if (j < 0 || P.list.includes(j) || this.q.some((q) => q.i === j)) continue; const o = this.T.ob[j]; if (o && P.list.some((q) => this.T.ob[q] === o)) continue; const c = this.check(this.tool, j); if (c === true) { if (this.tool === 'seed' && P.list.length + this.q.length >= this.G.count(this.s.seed)) continue; P.list.push(j); this.G.audio.sfx('tick', { vol: 0.4, rate: 1 + P.list.length * 0.02 }); } else if (typeof c === 'string') P.why = c; }
+    for (let k = 0; k <= n; k++) { const j = idx(Math.round(x0 + ((x1 - x0) * k) / n), Math.round(z0 + ((z1 - z0) * k) / n)); if (j < 0 || P.list.includes(j) || this.q.some((q) => q.i === j)) continue; const o = this.T.ob[j]; if (o && P.list.some((q) => this.T.ob[q] === o)) continue; const c = this.check(this.tool, j); if (c === true) { if (this.tool === 'seed' && P.list.length + this.q.length >= this.G.count(this.s.seed)) continue; P.list.push(j); this.G.audio.sfx('tick', { vol: 0.4, rate: 1 + P.list.length * 0.02 }); } else if (typeof c === 'string') P.why = c; else if (this.tool === 'sickle' && this.check('cut', j) === true && !P.cut.includes(j)) P.cut.push(j); }
     this._marks();
   },
   _up(p, cancelled) {
     const P = this.paint; this.paint = null; if (!P) return; if (cancelled) return this._marks();
+    if (!P.list.length && P.cut.length) { this._marks(); return this._cutDown(P.cut); }
     if (!P.list.length) { this._marks(); if (P.why) { this.G.audio.sfx('nope'); return this.G.player.say(P.why); } if (P.last === P.start) this.G.input.tap(p); return; }
     for (const i of P.list) this.q.push({ i, tool: this.tool }); this._marks(); this.run();
   },
+  /** Growing plants are only ever cut down after asking. Their seeds go back into the backpack. */
+  async _cutDown(list) {
+    const G = this.G, n = list.length; this.asking = list; this._marks(); let ok; try { ok = await G.ui.ask(n === 1 ? 'Cut this plant down?' : `Cut down ${n} plants?`, `${n === 1 ? 'It is' : 'They are'} still growing. You will get the seeds back, and the earth will be free for something else.`, [{ id: true, text: n === 1 ? 'Cut it down' : 'Cut them down' }, { id: false, text: 'Let them grow'.replace('them', n === 1 ? 'it' : 'them'), kind: 'plain' }], { icon: 'sickle' }); } finally { this.asking = null; this._marks(); }
+    if (!ok) return; for (const i of list) this.q.push({ i, tool: 'cut' }); this._marks(); return this.run();
+  },
   _marks() {
-    const m = this.marks, all = [...this.q.map((q) => [q.i, q.tool]), ...(this.paint?.list || []).map((i) => [i, this.tool])].slice(0, 240), M = (this._mm ??= new THREE.Matrix4()), c = (this._mc ??= new THREE.Color()); let n = 0;
+    const m = this.marks, cut = this.asking || (this.paint && !this.paint.list.length ? this.paint.cut : []), all = [...this.q.map((q) => [q.i, q.tool]), ...(this.paint?.list || []).map((i) => [i, this.tool]), ...cut.map((i) => [i, 'cut'])].slice(0, 240), M = (this._mm ??= new THREE.Matrix4()), c = (this._mc ??= new THREE.Color()); let n = 0;
     for (const [i, t] of all) { const o = this.T.obs[this.T.ob[i]], x = o ? o.cx : tx(i) + 0.5, z = o ? o.cz : tz(i) + 0.5; M.makeScale(o ? o.w : 1, 1, o ? o.d : 1).setPosition(x, this._y(x, z) + 0.13, z); m.setMatrixAt(n, M); m.setColorAt(n++, c.set(MARK[t] || '#8fd05a')); }
     m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
   },
@@ -191,14 +204,15 @@ export default {
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
       const i = idx(fx + a, fz + b); if (i < 0) continue; const o = T.obs[T.ob[i]], x = tx(i) + 0.5, z = tz(i) + 0.5, d = Math.hypot(x - fx, z - fz); if (d > 1.25) continue; let c = null;
       const mine = this.tool !== 'paw' && this.check(this.tool, i) === true;
-      if (this.isBig(i)) c = { s: 9.6, heave: { k: 'b', i }, icon: CROP_LIST[T.crop[i] - 1], label: 'Heave-ho!' }; else if (this.ripe(i)) c = { s: 9, tool: 'pick', icon: CROP_LIST[T.crop[i] - 1], label: 'Pick' }; else if (mine) c = { s: 7, tool: this.tool, icon: this._icon(this.tool), label: o ? OBS[o.kind].verb : { hoe: 'Dig', can: 'Water', seed: 'Plant', compost: 'Feed', sprinkler: 'Place' }[this.tool] || 'Use' };
+      if (this.isBig(i)) c = { s: 9.6, heave: { k: 'b', i }, icon: CROP_LIST[T.crop[i] - 1], label: 'Heave-ho!' }; else if (this.ripe(i)) c = { s: 9, tool: 'pick', icon: CROP_LIST[T.crop[i] - 1], label: 'Pick' }; else if (mine) c = { s: 7, tool: this.tool, icon: this._icon(this.tool), label: o ? OBS[o.kind].verb : { hoe: 'Dig', can: 'Water', seed: 'Plant', compost: 'Feed', sprinkler: 'Place', hammer: 'Flatten' }[this.tool] || 'Use' };
+      else if (this.things.get(i)?.k === 'sp' && ['paw', 'sprinkler'].includes(this.tool)) c = { s: d < 0.65 ? 6.6 : 3, spr: 1, icon: this.things.get(i).p.k, label: 'Move sprinkler' }; else if (this.tool === 'sickle' && this.check('cut', i) === true) c = { s: 5, tool: 'cut', icon: 'sickle', label: 'Cut down' };
       else if (T.crop[i] && !T.wet[i] && (this.tool === 'paw' || this.tool === 'can')) c = { s: 5, tool: 'can', icon: 'can', label: 'Water' }; else if (o && this.tool === 'paw') { const O = OBS[o.kind]; c = { s: 4, tool: O.tool, icon: O.tool, label: O.verb }; } else if (this.s.flowers[i] && this._bloom(this.s.flowers[i]) && this.tool === 'paw') c = { s: 3, flower: 1, icon: `${this.s.flowers[i].f}_${this.s.flowers[i].c}`, label: 'Pick flower' };
       if (c && (c.s = c.s - d) > bs) { bs = c.s; best = { ...c, i, x: o ? o.cx : x, z: o ? o.cz : z }; }
     }
     this.here = best; if (best) { this.spot.x = best.x; this.spot.z = best.z; this.spot.r = 2.2; }
   },
   async _actHere() {
-    const h = this.here, G = this.G; if (!h || this.running) return; if (h.heave) return G.heave.begin(h.heave);
+    const h = this.here, G = this.G; if (!h || this.running) return; if (h.heave) return G.heave.begin(h.heave); if (h.spr) return this.moveSprinkler(h.i); if (h.tool === 'cut') return this._cutDown([h.i]);
     if (h.flower) { const f = this.s.flowers[h.i], P = G.player; await P.faceTo(h); await P.play('harvest', { dur: 0.35 }); if (!f || !this._bloom(f)) return; G.audio.sfx('harvest'); G.add(`${f.f}_${f.c}`, 1); f.a = 1; this._show(h.i); this._pop('fl' + h.i); G.save(); return; }
     const c = this.check(h.tool === 'pick' ? 'sickle' : h.tool, h.i); if (typeof c === 'string') { G.audio.sfx('nope'); return G.player.say(c); } if (c !== true) return;
     let list = [h.i]; if (h.tool === 'pick' || h.tool === 'can') { const ok = (j) => (h.tool === 'pick' ? this.ripe(j) && !this.isBig(j) : this.T.crop[j] && !this.T.wet[j]), seen = new Set(list); for (let k = 0; k < list.length && list.length < 64; k++) for (const [a, b] of around8) { const j = idx(tx(list[k]) + a, tz(list[k]) + b); if (j >= 0 && !seen.has(j) && ok(j)) { seen.add(j); list.push(j); } } const out = [], left = list.slice(); let x = tx(h.i), z = tz(h.i); while (left.length) { let bi = 0, bd = 1e9; left.forEach((j, n) => { const d = Math.hypot(tx(j) - x, tz(j) - z); if (d < bd) { bd = d; bi = n; } }); const j = left.splice(bi, 1)[0]; out.push(j); x = tx(j); z = tz(j); } list = out; }
@@ -220,7 +234,7 @@ export default {
     for (let z = 0; z < 62; z++) for (let x = 0; x < 62; x++) { const c = T.crop[idx(x, z)], C = c && CROPS[CROP_LIST[c - 1]]; if (!C?.giant) continue; let ok = true; for (let b = 0; b < 3 && ok; b++) for (let a = 0; a < 3 && ok; a++) { const j = idx(x + a, z + b); ok = T.crop[j] === c && this.ripe(j); } if (ok && rand() < 0.1) { for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) { const j = idx(x + a, z + b); T.crop[j] = 0; T.age[j] = 0; T.giant[j] = 1; delete this.s.big[j]; this._show(j); } const g = { x, z, c: C.id }; this.s.giants.push(g); this._showGiant(g); news.push({ icon: C.id, text: `Goodness! Something enormous has grown in the night!` }); } }
     const born = []; for (const k in this.s.flowers) { const f = this.s.flowers[k]; f.a = Math.min(9, f.a + 1); if (!this._bloom(f)) continue; for (const [a, b] of around8.slice(0, 2)) { const j = idx(tx(+k) + a, tz(+k) + b), o = this.s.flowers[j]; if (o && o.f === f.f && this._bloom(o) && o.c !== f.c && rand() < 0.14) { const free = around8.map(([u, v]) => idx(tx(+k) + u, tz(+k) + v)).filter((q) => q >= 0 && this.isClear(tx(q), tz(q)) && T.site[q] === 0); if (free.length) born.push([rand.pick(free), f.f, MIXCOL[[f.c, o.c].sort().join()] || rand.pick([f.c, o.c])]); } } }
     for (const [i, f, c] of born) if (!this.s.flowers[i]) { this.s.flowers[i] = { f, c, a: 1 }; this.things.set(i, { k: 'fl' }); } if (born.length) news.push({ icon: `${born[0][1]}_${born[0][2]}`, text: 'A new flower has seeded itself.' });
-    let sum = 0, n = 0; for (const k in this.s.crate) { sum += sellPrice(k) * this.s.crate[k]; n += this.s.crate[k]; } if (n) { this.s.crate = {}; G.earn(sum, 'crate'); news.push({ icon: 'crate', text: `Your crate sold ${plural(n, 'thing')} in the night for ${sum} buttons.` }); }
+    let sum = 0, n = 0; for (const k in this.s.crate) { sum += sellPrice(k) * this.s.crate[k]; n += this.s.crate[k]; } if (n) { if (G.charms?.owns('luckybutton')) sum = Math.round(sum * 1.1); this.s.crate = {}; G.earn(sum, 'crate'); news.push({ icon: 'crate', text: `Your crate sold ${plural(n, 'thing')} in the night for ${sum} buttons.` }); }
   },
   morning(G, news, { newSeason } = {}) {
     const T = this.T; T.wet.fill(0); this.s.used = {};
@@ -228,7 +242,26 @@ export default {
     if (G.time.wet) for (let i = 0; i < SIZE; i++) if (T.soil[i] && !isBed(tx(i), tz(i))) T.wet[i] = 1; for (const p of this.s.spr) this._sprinkle(p, true);
     const f = this.s.trees.filter((t) => this._fruit(t)).length; if (f) news.push({ icon: 'apple', text: `${plural(f, 'tree has', 'trees have')} ripe fruit ready for picking.` }); this.refreshAll(); this._herbs(); this.dirty = true;
   },
-  _sprinkle(p, quiet) { const R = p.k === 'sprinkler2' ? 2 : 1, x = tx(p.i), z = tz(p.i); for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) { const j = idx(x + a, z + b); if (j >= 0 && this.T.soil[j]) { this.T.wet[j] = 1; if (!quiet) this._show(j); } } if (!quiet) this._drops(x + 0.5, z + 0.5, 2); },
+  /** Pick a sprinkler up again, or put the other kind in its place. Always asks first. */
+  async moveSprinkler(i) {
+    const G = this.G, P = G.player, find = () => this.s.spr.find((q) => q.i === i), p = find(); if (!p || this.running || this.moving) return; this.moving = true;
+    try {
+      if (!(await this._reach(P, i)) || !find()) return; const k = p.k, other = k === 'sprinkler1' ? 'sprinkler2' : 'sprinkler1', nm = (q) => item(q).name.toLowerCase(), can = G.count(other) > 0;
+      const a = await G.ui.ask('Move this sprinkler?', `You can pick up the ${nm(k)} and put it down somewhere else.${can ? ` Or you can swap it for your ${nm(other)}.` : ''} Nothing planted around it will be harmed.`, [{ id: 'up', text: 'Pick it up' }, ...(can ? [{ id: 'swap', text: `Swap for ${nm(other)}`, kind: 'plain' }] : []), { id: null, text: 'Leave it here', kind: 'plain' }], { icon: k }); if (!a) return;
+      const q = find(); if (!q || q.k !== k) return P.say('[surprised] Oh! Somebody has moved it already.'); if (a === 'swap' && !G.take(other)) return; await P.play('plant', { dur: 0.35 }); if (!find()) { if (a === 'swap') G.add(other, 1, { quiet: true }); return; }
+      this.s.spr.splice(this.s.spr.indexOf(find()), 1); this.things.delete(i); G.audio.sfx('pickup'); this.dirty = true;
+      if (a === 'swap') { const n = { i, k: other }; this.s.spr.push(n); this.things.set(i, { k: 'sp', p: n }); this._show(i); this._pop('sp' + i); this._sprinkle(n); G.audio.sfx('build'); }
+      else { this._show(i); this.sprKind = k; } G.add(k, 1); if (a === 'up') { this.setTool('sprinkler'); G.ui.toast('Tap the ground where you would like it to go', k); } this._ring(); G.save();
+    } finally { this.moving = false; }
+  },
+  /** How many plants still have some growing to do? */
+  growing() { let n = 0; for (let i = 0; i < SIZE; i++) if (this.T.crop[i] && !this.ripe(i)) n++; return n; },
+  hungrySoil() { let n = 0; for (let i = 0; i < SIZE; i++) if (this.T.soil[i] && !this.T.feed[i]) n++; return n; },
+  /** Moon dust: everything planted is a day older. → how many */
+  growAll() { const T = this.T; let n = 0; for (let i = 0; i < SIZE; i++) if (T.crop[i] && !this.ripe(i)) { T.age[i]++; this._show(i); if (n++ < 24) { this._pop('cr' + i); this._burst(tx(i) + 0.5, 0.5, tz(i) + 0.5, ['#fff3a8', '#c9b8ff'], 3); } } this.dirty = true; return n; },
+  /** Star compost: feeds up to max patches, the planted ones first. → how many */
+  feedAll(max) { const T = this.T; let n = 0; for (const planted of [true, false]) for (let i = 0; i < SIZE && n < max; i++) if (T.soil[i] && !T.feed[i] && !!T.crop[i] === planted) { T.feed[i] = 1; this._show(i); n++; } this.dirty = true; return n; },
+  _sprinkle(p, quiet) { if (!quiet) (this.fresh ??= new Map()).set(p.i, 4); const R = p.k === 'sprinkler2' ? 2 : 1, x = tx(p.i), z = tz(p.i); for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) { const j = idx(x + a, z + b); if (j >= 0 && this.T.soil[j]) { this.T.wet[j] = 1; if (!quiet) this._show(j); } } if (!quiet) this._drops(x + 0.5, z + 0.5, 2); },
   // ------------------------------------------------------------ herbs, compost, keepsakes
   herbsReady() { return HERBS.filter((h) => this.s.herbs[h] !== undefined && this.G.time.day - this.s.herbs[h] >= 2); },
   _herbs() { HERBS.forEach((h, n) => { const id = 'hb' + h, d = this.s.herbs[h], p = HERB_SPOT[n]; if (d === undefined) this.pool.drop(id); else { const x = HERB_AT.x + p.x, z = HERB_AT.z + p.z; this.pool.put(id, `hb_${h}${this.G.time.day - d >= 2 ? 1 : 0}`, { x, z, y: this._y(HERB_AT.x, HERB_AT.z) + p.y, s: 1.35 }); } }); },
@@ -266,9 +299,18 @@ export default {
   _vanish(id) { this.G.sched.tween(0.26, (e, k) => { if (k >= 1) this.pool.drop(id); else this.pool.pose(id, { s: 1 - k * 0.85, ry: k * 1.4, dy: k * 0.18 }); }, (t) => t); },
   _burst(x, y, z, cols, n = 6) { const h = this._y(x, z); for (let i = 0; i < n && this.chipList.length < 88; i++) { const a = rand() * 6.283, v = 0.7 + rand() * 1.5; this.chipList.push({ x, y: h + y, z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 1.8 + rand() * 2.2, t: 0, life: 0.5 + rand() * 0.4, r: rand() * 6, c: rand.pick(cols), s: 0.7 + rand() * 0.9 }); } },
   _drops(x, z, k = 1) { const h = this._y(x, z); for (let i = 0; i < 9 * k && this.chipList.length < 88; i++) { const a = rand() * 6.283, v = rand() * 0.9 * k; this.chipList.push({ x, y: h + 0.75, z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 0.6 + rand() * 0.6, t: -rand() * 0.18, life: 0.5, r: 0, c: '#8fd0f2', s: 0.55 }); } },
+  /** Turning arcs of water: from six until nine on a dry morning, and for a moment when a sprinkler has just been put down. */
+  _spray(G, dt) {
+    const S = this.spray, at = G.player.pos, morning = G.time.min < 540 && !G.time.wet, now = this.fresh; if (now) for (const [i, t] of now) if (t <= dt) now.delete(i); else now.set(i, t - dt); let n = 0; this.sprT = (this.sprT || 0) + dt;
+    if (morning || now?.size) {
+      const M = (this._sm ??= new THREE.Matrix4()), t = this.sprT, near = this.s.spr.filter((p) => (morning || now.has(p.i)) && Math.hypot(tx(p.i) - at.x, tz(p.i) - at.z) < 26).slice(0, 10);
+      for (const p of near) { const big = p.k === 'sprinkler2', arms = big ? 4 : 2, R = big ? 2.5 : 1.5, per = G.state.settings.calm ? 6 : 14, x = tx(p.i) + 0.5, z = tz(p.i) + 0.5, y = this._y(x, z) + 0.42, top = big ? 0.75 : 0.5; for (let a = 0; a < arms; a++) for (let j = 0; j < per; j++) { const f = (t * 0.9 + j / per) % 1, ang = (t - f * 1.1) * 1.7 + (a / arms) * 6.283 + p.i, r = R * f, s = 0.6 + 0.7 * f; M.makeScale(s, s, s).setPosition(x + Math.cos(ang) * r, y + top * 4 * f * (1 - f) - 0.36 * f * f, z + Math.sin(ang) * r); S.setMatrixAt(n++, M); } }
+      if (near.length && (this.sprS = (this.sprS || 0) - dt) <= 0) { const d = Math.min(...near.map((p) => Math.hypot(tx(p.i) - at.x, tz(p.i) - at.z))); this.sprS = 2.2; if (d < 9) G.audio.sfx('water', { vol: 0.16 * (1 - d / 10), rate: 1.3 }); }
+    } S.count = n; S.visible = n > 0; if (n) S.instanceMatrix.needsUpdate = true;
+  },
   update(G, dt) {
     if (G.world.loc !== 'out') return; const P = G.player; if (this.running && !this.stopped && G.input.move.mag > 0) this.cancel();
-    this.lt = (this.lt || 0) - dt; if (this.lt <= 0) { this.lt = 0.12; this._look(); } if (this.marks.visible) markMat.uniforms.t.value += dt; if (P.loc === 'out' || G.world.loc === 'out') this.pool.update(G.camera);
+    this.lt = (this.lt || 0) - dt; if (this.lt <= 0) { this.lt = 0.12; this._look(); } this._spray(G, dt); if (this.marks.visible) markMat.uniforms.t.value += dt; if (P.loc === 'out' || G.world.loc === 'out') this.pool.update(G.camera);
     if (this.chipList.length || this.chips.count) { const M = (this._cm ??= new THREE.Matrix4()), Q = (this._cq ??= new THREE.Quaternion()), E = (this._ce ??= new THREE.Euler()), V = (this._cv ??= new THREE.Vector3()), S = (this._cs ??= new THREE.Vector3()), C = (this._cc ??= new THREE.Color()); let n = 0; this.chipList = this.chipList.filter((c) => (c.t += dt) < c.life); for (const c of this.chipList) { if (c.t > 0) { c.vy -= 9 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; } const s = c.s * (1 - clamp(c.t / c.life) ** 2); M.compose(V.set(c.x, c.y, c.z), Q.setFromEuler(E.set(c.r + c.t * 9, c.t * 7, 0)), S.set(s, s, s)); this.chips.setMatrixAt(n, M); this.chips.setColorAt(n++, C.set(c.c)); } this.chips.count = n; this.chips.instanceMatrix.needsUpdate = true; this.chips.instanceColor.needsUpdate = true; }
   },
   // ------------------------------------------------------------ tool ring
@@ -277,7 +319,7 @@ export default {
     const G = this.G; if (!G.ui) return; if (G.world.loc !== 'out' || (G.world.zone && G.world.zone !== 'home') || !G.state.started) { G.ui.setRing([], null, () => {}); if (this.tool !== 'paw') { this.tool = 'paw'; } return; } const S = this.s; if (!G.count(S.seed)) { const k = Object.keys(G.state.inv).find((q) => hasTag(q, 'seed') || hasTag(q, 'sapling')); if (k) S.seed = k; }
     const list = [{ id: 'paw', icon: 'paw', name: 'Walk' }, { id: 'hoe', icon: 'hoe', name: 'Hoe' }, { id: 'seed', icon: this._icon('seed'), name: 'Seeds', n: G.count(S.seed) || undefined }, { id: 'can', icon: 'can', name: 'Water' }, { id: 'sickle', icon: 'sickle', name: 'Sickle' }, { id: 'axe', icon: 'axe', name: 'Axe' }, { id: 'hammer', icon: 'hammer', name: 'Hammer' }]; if (G.count('compost')) list.push({ id: 'compost', icon: 'compost', name: 'Compost', n: G.count('compost') }); const sp = G.count('sprinkler1') + G.count('sprinkler2'); if (sp) list.push({ id: 'sprinkler', icon: this._spr(), name: 'Sprinkler', n: sp }); if (!list.some((t) => t.id === this.tool)) this.tool = 'paw'; this.list = list; G.ui.setRing(list, this.tool, (id) => this.pick(id));
   },
-  async pick(id) { const G = this.G; if (id === 'seed') { const kinds = Object.keys(G.state.inv).filter((k) => hasTag(k, 'seed') || hasTag(k, 'sapling')); if (!kinds.length) { G.audio.sfx('nope'); return G.player.say('[sad] We have no seeds left just now. Pim sells plenty in the village.'); } if (kinds.length > 1 && (this.tool === 'seed' || !G.count(this.s.seed))) { const k = await G.ui.pickItem({ title: 'What would you like to plant?', filter: (q) => kinds.includes(q) }); if (k) this.s.seed = k; } } this.setTool(this.tool === id && id !== 'seed' ? 'paw' : id); if (id !== 'paw' && this.tool === id) G.player.play({ hoe: 'hoe', can: 'water', sickle: 'sickle', axe: 'chop', hammer: 'hammer' }[id] || 'plant', { dur: 0.4 }); },
+  async pick(id) { const G = this.G; if (id === 'seed') { const kinds = Object.keys(G.state.inv).filter((k) => hasTag(k, 'seed') || hasTag(k, 'sapling')); if (!kinds.length) { G.audio.sfx('nope'); return G.player.say('[sad] We have no seeds left just now. Pim sells plenty in the village.'); } if (kinds.length > 1 && (this.tool === 'seed' || !G.count(this.s.seed))) { const k = await G.ui.pickItem({ title: 'What would you like to plant?', filter: (q) => kinds.includes(q) }); if (k) this.s.seed = k; } } if (id === 'sprinkler' && this.tool !== id && G.count('sprinkler1') && G.count('sprinkler2')) { const k = await G.ui.pickItem({ title: 'Which sprinkler would you like to put down?', filter: (q) => hasTag(q, 'sprinkler') }); if (!k) return; this.sprKind = k; } this.setTool(this.tool === id && id !== 'seed' ? 'paw' : id); if (id !== 'paw' && this.tool === id) G.player.play({ hoe: 'hoe', can: 'water', sickle: 'sickle', axe: 'chop', hammer: 'hammer' }[id] || 'plant', { dur: 0.4 }); },
   _key(e) { const m = /^Digit([1-9])$/.exec(e.code); if (m && !this.G.locked && this.list && this.G.world.zone === 'home' && this.G.world.loc === 'out') { const t = this.list[+m[1] - 1]; if (t) { this.pick(t.id); return true; } } return false; },
   // ------------------------------------------------------------ crate and backpack
   openCrate() {
@@ -288,10 +330,10 @@ export default {
     } });
   },
   openBag() {
-    const G = this.G; if (G.locked && !G.ui.wins.length) return; const ORDER = [['seed', 'Seeds'], ['crop', 'Crops'], ['dish', 'Dishes'], ['pantry', 'Kitchen cupboard'], ['herb', 'Herbs'], ['flower', 'Flowers'], ['fish', 'Fish'], ['forage', 'Nature finds'], ['shell', 'Shells'], ['animal', 'From the animals'], ['farm', 'Farm things'], ['material', 'Building things'], ['gift', 'Gifts'], ['key', 'Special']];
-    const w = G.ui.window({ title: 'Backpack', icon: 'backpack', width: 980, full: true, body: (b) => { let sel = null; const d = el('div.row.bagd'); const list = el('div'); const show = (k) => { sel = k; const it = item(k), q = G.state.inv[k] || 0; const food = G.kitchen?.eat && (it.cat === 'dish' || hasTag(k, 'fruit') || hasTag(k, 'bread')); d.replaceChildren(ico(k, 'pic'), el('div.grow', {}, el('b', { text: `${itemName(k)}${q > 1 ? ' x ' + q : ''}` }), el('p', { text: `${it.desc || ''} ${it.sell ? `It sells for ${sellPrice(k)} buttons.` : ''}`.trim() })), food ? el('button.btn.small', { onclick: async () => { w.close(); await G.kitchen.eat(k); } }, 'Eat it') : hasTag(k, 'seed') || hasTag(k, 'sapling') ? el('button.btn.small', { onclick: () => { this.s.seed = k; w.close(); this._ring(); if (G.world.zone === 'home') this.setTool('seed'); } }, 'Plant this') : ''); };
+    const G = this.G; if (G.locked && !G.ui.wins.length) return; const ORDER = [['seed', 'Seeds'], ['crop', 'Crops'], ['dish', 'Dishes'], ['pantry', 'Kitchen cupboard'], ['herb', 'Herbs'], ['flower', 'Flowers'], ['fish', 'Fish'], ['forage', 'Nature finds'], ['shell', 'Shells'], ['animal', 'From the animals'], ['farm', 'Farm things'], ['material', 'Building things'], ['gift', 'Gifts'], ['charm', 'Night market wonders'], ['key', 'Special']];
+    const w = G.ui.window({ title: 'Backpack', icon: 'backpack', width: 980, full: true, body: (b) => { let sel = null; const d = el('div.row.bagd'); const list = el('div'); const show = (k) => { sel = k; const it = item(k), q = G.state.inv[k] || 0; const food = G.kitchen?.eat && (it.cat === 'dish' || hasTag(k, 'fruit') || hasTag(k, 'bread')); d.replaceChildren(ico(k, 'pic'), el('div.grow', {}, el('b', { text: `${itemName(k)}${q > 1 ? ' x ' + q : ''}` }), el('p', { text: `${it.desc || ''} ${it.sell ? `It sells for ${sellPrice(k)} buttons.` : ''}`.trim() })), food ? el('button.btn.small', { onclick: async () => { w.close(); await G.kitchen.eat(k); } }, 'Eat it') : it.cat === 'charm' ? el('button.btn.small', { onclick: async () => { w.close(); await G.charms.use(k); } }, 'Use it') : hasTag(k, 'seed') || hasTag(k, 'sapling') ? el('button.btn.small', { onclick: () => { this.s.seed = k; w.close(); this._ring(); if (G.world.zone === 'home') this.setTool('seed'); } }, 'Plant this') : ''); };
       const keys = Object.keys(G.state.inv).filter((k) => G.state.inv[k] > 0); for (const [cat, name] of ORDER.concat([['', 'Other']])) { const ks = keys.filter((k) => (cat ? item(k).cat === cat : !ORDER.some((o) => o[0] === item(k).cat))); if (ks.length) list.append(el('h3.bagh', { text: name }), el('div.grid', { style: { '--tile': '108px' } }, ks.map((k) => G.ui.tile(k, { n: G.state.inv[k], onclick: () => { G.audio.sfx('tap'); show(k); } })))); }
-      if (!keys.length) list.append(el('div.empty', { text: 'Your backpack is empty, but the valley will soon fill it up for you.' })); else { d.append(el('div.grow', {}, el('p', { text: 'Tap anything to find out what it is. Your backpack never gets too full.' }))); b.append(d); } b.append(list); void sel; } });
+      if (!keys.length) list.append(el('div.empty', { text: 'Your backpack is empty, but the valley will soon fill it up for you.' })); else { d.append(el('div.grow', {}, el('p', { text: 'Tap anything to find out what it is. Your backpack never gets too full.' }))); b.append(d); } const on = G.charms?.active() || []; if (on.length) b.append(el('p.bagon', {}, ...on.flatMap((k) => [ico(k), el('span', { text: `${itemName(k)} is working today` })]))); b.append(list); void sel; } });
   },
 };
 void rng; void plotAt; void listText; void qualityOf; void baseId; void icon; void FLOWERS;

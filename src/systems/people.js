@@ -41,9 +41,9 @@ export default {
     if (['fig', 'pim'].includes(id) && dos % 7 === 5 && g === 3) return id === 'fig' ? at(133.2, 24.4, -1, 'eat') : DAY.pim[3]; const w = DAY[id][g]; if (!w) return null;
     if (G.time.wet && w.tag !== 'shop' && !['nori', 'clementine', 'fig', 'tansy'].includes(id) && g < 3) return DAY[id].find((q) => q?.tag === 'shop'); if (id === 'alder' && g === 2 && dos % 3 === 0) return at(WOOD_CLEARING.x + 3, WOOD_CLEARING.z + 3, -2, 'sit', 'wood'); return w;
   },
-  /** Who comes to the night market: Fig always, and five others who change from night to night. */
+  /** Who comes to the night market: Fig always, three neighbours behind their own stalls, and five others who change from night to night. */
   _market(id) {
-    if (id === 'fig') return at(BANDSTAND.x, BANDSTAND.z + 3.7, 0, 'dance'); const d = this.G.time.day, who = IDS.filter((q) => q !== 'fig' && (this.s.guest?.id !== q)), i = [0, 1, 2, 3, 4].findIndex((k) => who[(d * 3 + k * 2) % who.length] === id); if (i < 0) return null;
+    if (id === 'fig') return at(BANDSTAND.x, BANDSTAND.z + 3.7, 0, 'dance'); const C = this.G.charms, own = C?.standing(id); if (own) return at(own.x, own.z, own.face, undefined, 'market'); const d = this.G.time.day, who = IDS.filter((q) => q !== 'fig' && !C?.standing(q) && (this.s.guest?.id !== q)), i = [0, 1, 2, 3, 4].findIndex((k) => who[(d * 3 + k * 2) % who.length] === id); if (i < 0) return null;
     const [x, z, f, an] = [[3.4, 7.6, -2.4, 'happy'], [-3.8, 7.4, 2.5, 'happy'], [6.6, 4.6, -2, 'eat'], [-6.4, 5, 2, 'eat'], [5.2, 9.4, -2.7, 'sit']][i]; return at(BANDSTAND.x + x, BANDSTAND.z + z, f, an, 'market');
   },
   _put(a, w) { if (!w) { a.hidden = true; a.wh = null; return; } a.hidden = false; a.wh = w; const loc = w.loc || 'out', f = this.G.world.gridOf(loc).nearestFree(w.x, w.z, 3) || w; a.place(f.x, f.z, w.face, loc); a.idle(); if (w.anim) a.play(w.anim); },
@@ -125,7 +125,7 @@ export default {
   },
   // ------------------------------------------------------------ friendship
   points(id) { return this.s.p[id]?.pts || 0; }, cups(id) { return cupsFor(this.points(id)); }, discount(id) { return this.cups(id) >= 3 ? 0.1 : 0; },
-  addFriend(id, n) { const p = this.s.p[id]; if (!p || !(n > 0)) return; const c0 = cupsFor(p.pts); p.pts += n; const a = this.a[id]; if (a && !a.hidden && !a.busyStory) this.G.sched.after(0.2, () => this.G.ui.toast(`${PEOPLE[id].first} +${n}`, 'heart')); if (cupsFor(p.pts) > c0) this.G.dirty = true; },
+  addFriend(id, n) { const p = this.s.p[id]; if (!p || !(n > 0)) return; if (this.G.charms?.on('kindribbon')) n *= 2; const c0 = cupsFor(p.pts); p.pts += n; const a = this.a[id]; if (a && !a.hidden && !a.busyStory) this.G.sched.after(0.2, () => this.G.ui.toast(`${PEOPLE[id].first} +${n}`, 'heart')); if (cupsFor(p.pts) > c0) this.G.dirty = true; },
   /** A cup filled since last time? Their words, then the present or the story. */
   async _cups(id) {
     const G = this.G, p = this.s.p[id], L = LINES[id], a = this.actor(id), P = PEOPLE[id]; p.cup ??= 0; while (p.cup < this.cups(id)) {

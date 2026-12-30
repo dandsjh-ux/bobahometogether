@@ -63,7 +63,7 @@ for (const [page, p, k, N] of SETS) {
   F(id('chair'), N.chair, page, 'floor', pr(45), [0.5, 0.5, 0.85], { m: 'chair', use: 'sofa', seat: ONE(0.36), cosy: 2, out: true, tags: 'chair' });
   F(id('table'), N.table, page, 'floor', pr(90), [1.1, 1.1, 0.6], { m: 'table', surf: top([0.6, 0.8, 0.8, 0, 0]), cosy: 4, out: true, tags: 'table' });
   F(id('side'), N.side, page, 'floor', pr(50), [0.5, 0.5, 0.5], { m: 'side', surf: top([0.5, 0.36, 0.36, 0, 0]), cosy: 2, out: true, tags: 'table' });
-  F(id('dresser'), N.dresser, page, 'floor', pr(140), [1.1, 0.5, 0.75], { m: 'dresser', surf: top([0.75, 1, 0.38, 0, 0]), cosy: 4, tags: 'storage' });
+  F(id('dresser'), N.dresser, page, 'floor', pr(140), [1.1, 0.5, 0.75], { m: 'dresser', use: 'chest', surf: top([0.75, 1, 0.38, 0, 0]), cosy: 4, tags: 'storage' });
   F(id('shelf'), N.shelf, page, 'floor', pr(160), [1, 0.4, 1.6], { m: 'shelf', use: 'bookshelf', surf: top([1.6, 0.86, 0.3, 0, 0], [0.86, 0.36, 0.26, 0.24, 0.03]), cosy: 5, tags: 'books' });
   F(id('robe'), N.robe, page, 'floor', pr(230), [1.1, 0.6, 1.75], { m: 'robe', use: 'wardrobe', cosy: 4, tags: 'storage wardrobe' });
   F(id('flamp'), N.flamp, page, 'floor', pr(75), [0.5, 0.5, 1.5], { m: 'flamp', light: { y: 1.25, r: 3.6, k: 1 }, use: 'lamp', cosy: 4, tags: 'lamp' });
@@ -76,7 +76,7 @@ for (const [page, p, k, N] of SETS) {
 }
 // ------------------------------------------------------------ cottage extras: bath, hearth, storage
 F('mirror_old', 'Old standing mirror', 'cottage', 'floor', 90, [0.7, 0.45, 1.6], { use: 'mirror', cosy: 3, tags: 'mirror' });
-F('chest', 'Blanket chest', 'cottage', 'floor', 80, [1, 0.55, 0.5], { surf: top([0.5, 0.86, 0.4, 0, 0]), cosy: 3, tags: 'storage' });
+F('chest', 'Blanket chest', 'cottage', 'floor', 80, [1, 0.55, 0.5], { use: 'chest', surf: top([0.5, 0.86, 0.4, 0, 0]), cosy: 3, tags: 'storage' });
 F('hearth', 'Stone hearth', 'cottage', 'floor', 320, [1.75, 0.7, 1.35], { use: 'hearth', light: { y: 0.45, r: 4, k: 1.1, day: 0.5 }, surf: top([1.05, 1.6, 0.36, 0, -0.08]), cosy: 10, tags: 'fire lamp comfy' });
 F('bath', 'Claw foot bath', 'cottage', 'floor', 280, [1.75, 0.95, 0.75], { use: 'bath', seat: [{ x: -0.3, y: 0.22, z: 0, pose: 'sit', turn: Math.PI / 2 }, { x: 0.4, y: 0.22, z: 0, pose: 'sit', turn: -Math.PI / 2 }], cols: 'kit', cosy: 8, tags: 'bath comfy' });
 F('basin', 'Wash basin', 'cottage', 'floor', 110, [0.7, 0.5, 1.3], { cols: 'kit', cosy: 3, use: 'basin', tags: 'bath' });
@@ -101,7 +101,7 @@ F('wallshelf', 'Little wall shelf', 'cottage', 'wall', 45, [0.9, 0.3, 0.3], { y:
 F('home_book', 'The Home Book', 'cottage', 'top', 0, [0.5, 0.4, 0.12], { use: 'homebook', got: 'This book has always been here, waiting for you.', cosy: 4, tags: 'books' });
 // ------------------------------------------------------------ kitchen
 F('stove', 'Little stove', 'kitchen', 'floor', 180, [0.85, 0.7, 1], { use: 'stove', light: { y: 0.35, r: 1.8, k: 0.5 }, cosy: 5, tags: 'kitchen fire' });
-F('counter', 'Kitchen counter', 'kitchen', 'floor', 85, [1.25, 0.6, 0.65], { surf: top([0.65, 1.14, 0.48, 0, 0]), cosy: 3, tags: 'kitchen' });
+F('counter', 'Kitchen counter', 'kitchen', 'floor', 85, [1.25, 0.6, 0.65], { use: 'cupboard', surf: top([0.65, 1.14, 0.48, 0, 0]), cosy: 3, tags: 'kitchen' });
 F('sink', 'Kitchen sink', 'kitchen', 'floor', 120, [1.1, 0.6, 0.95], { use: 'basin', surf: top([0.65, 0.3, 0.44, 0.36, 0]), cosy: 3, tags: 'kitchen' });
 F('island', 'Kitchen island', 'kitchen', 'floor', 170, [1.5, 0.85, 0.7], { surf: top([0.7, 1.4, 0.74, 0, 0]), cosy: 5, tags: 'kitchen table' });
 F('icebox', 'Icebox', 'kitchen', 'floor', 160, [0.7, 0.65, 1.35], { use: 'fridge', cosy: 4, tags: 'kitchen' });
@@ -121,10 +121,10 @@ F('teaset', 'Tea for two', 'kitchen', 'top', 35, [0.45, 0.4, 0.18], { cosy: 4, t
 F('jamjars', 'Row of jam jars', 'kitchen', 'top', 30, [0.6, 0.25, 0.25], { cosy: 3, tags: 'kitchen jam' });
 F('scales', 'Kitchen scales', 'kitchen', 'top', 40, [0.35, 0.3, 0.4], { cosy: 2, tags: 'kitchen' });
 F('highstool', 'High stool', 'kitchen', 'floor', 40, [0.45, 0.45, 0.6], { use: 'sofa', seat: ONE(0.55, 0), cosy: 2, tags: 'chair' });
-F('churn', 'Milk churn', 'kitchen', 'floor', 50, [0.45, 0.45, 0.75], { cosy: 2, out: true, tags: 'kitchen' });
-F('larder', 'Jam shelves', 'kitchen', 'floor', 170, [1.25, 0.45, 1.6], { cosy: 5, tags: 'kitchen jam storage' });
-F('cheeserack', 'Cheese rack', 'kitchen', 'floor', 130, [0.9, 0.45, 1.2], { cosy: 4, tags: 'kitchen storage' });
-F('barrel', 'Oak barrel', 'kitchen', 'floor', 55, [0.65, 0.65, 0.75], { cols: 'wrk', surf: top([0.75, 0.44, 0.44, 0, 0]), cosy: 2, out: true, tags: 'storage' });
+F('churn', 'Milk churn', 'kitchen', 'floor', 50, [0.45, 0.45, 0.75], { use: 'churn', cosy: 2, out: true, tags: 'kitchen' });
+F('larder', 'Jam shelves', 'kitchen', 'floor', 170, [1.25, 0.45, 1.6], { use: 'cupboard', cosy: 5, tags: 'kitchen jam storage' });
+F('cheeserack', 'Cheese rack', 'kitchen', 'floor', 130, [0.9, 0.45, 1.2], { use: 'cupboard', cosy: 4, tags: 'kitchen storage' });
+F('barrel', 'Oak barrel', 'kitchen', 'floor', 55, [0.65, 0.65, 0.75], { use: 'chest', cols: 'wrk', surf: top([0.75, 0.44, 0.44, 0, 0]), cosy: 2, out: true, tags: 'storage' });
 // ------------------------------------------------------------ workshop, library and study
 F('craftbench', 'Craft bench', 'workshop', 'floor', 220, [1.75, 0.8, 1.15], { use: 'craft', surf: top([0.64, 0.7, 0.4, -0.42, 0.12]), cosy: 5, tags: 'craft' });
 F('toolwall', 'Tool board', 'workshop', 'wall', 60, [1.25, 0.12, 0.75], { y: 1.2, cosy: 3, tags: 'craft' });
@@ -134,7 +134,7 @@ F('spinwheel', 'Spinning wheel', 'workshop', 'floor', 160, [0.9, 0.5, 1.05], { c
 F('easel', 'Painting easel', 'workshop', 'floor', 75, [0.75, 0.6, 1.4], { cosy: 4, out: true, tags: 'craft' });
 F('paints', 'Paint pots', 'workshop', 'top', 25, [0.4, 0.3, 0.2], { cosy: 2, tags: 'craft' });
 F('toolbox', 'Toolbox', 'workshop', 'top', 30, [0.5, 0.28, 0.3], { cosy: 2, tags: 'craft' });
-F('crates', 'Stacked crates', 'workshop', 'floor', 45, [0.9, 0.55, 0.95], { cosy: 2, out: true, tags: 'storage' });
+F('crates', 'Stacked crates', 'workshop', 'floor', 45, [0.9, 0.55, 0.95], { use: 'chest', cosy: 2, out: true, tags: 'storage' });
 F('lantern_oil', 'Oil lantern', 'workshop', 'top', 40, [0.28, 0.28, 0.45], { light: { y: 0.22, r: 3, k: 0.9 }, use: 'lamp', cosy: 3, out: true, tags: 'lamp' });
 F('bookcase', 'Tall bookcase', 'workshop', 'floor', 240, [1.25, 0.45, 2], { use: 'bookshelf', cosy: 7, tags: 'books' });
 F('ladderlib', 'Library ladder', 'workshop', 'floor', 70, [0.6, 0.55, 1.75], { cosy: 2, tags: 'books' });

@@ -25,9 +25,24 @@ export default {
   place(w) { const G = this.G, L = G.land || G.world; if (w === 'pond') { const ice = G.time.season === 3, h = L.iceHole || { x: 40, z: 24.9 }; return ice ? { spot: { x: 40, z: 27 }, stand: { x: h.x, z: h.z + 1.25 }, to: { x: h.x, z: h.z }, y: WATER.pond + 0.03, wander: 0.28 } : { spot: { x: 40, z: 26.6 }, stand: { x: HOME.dock.x, z: 26.5 }, to: { x: 40.2, z: 22.9 }, y: WATER.pond + 0.04, wander: 1.5 }; } if (w === 'brook') return { spot: { x: -54.2, z: 23.8 }, stand: { x: -54.9, z: 24 }, to: { x: -57.3, z: 23.6 }, y: WATER.brook + 0.05, wander: 0.8 }; const P = COVE.pier; return { spot: { x: P.x, z: 101.4 }, stand: { x: P.x, z: 102.2 }, to: { x: P.x + 0.4, z: 106.6 }, y: WATER.sea + 0.06, wander: 1.7 }; },
   waterAt(x, z) { if (pondDist(x, z) < 0.92) return 'pond'; if (x < -50 && Math.abs(z - 20) < 8 && Math.abs(x + 57) < 2.2) return 'brook'; return z > 100 && Math.abs(x - 146) < 9 ? 'cove' : null; },
   canFish(w) { const G = this.G; return !this.on && (w === 'pond' ? !!G.builder.has('sluice') : w === 'brook' ? G.open('wood') : G.open('cove')); },
-  /** Who is about, here and now. */
-  about(w) { const T = this.G.time, h = T.hour, W = { day: h >= 6 && h < 19, any: true, dusk: h >= 16.5 && h < 21.5, morning: h >= 5 && h < 12, night: h >= 20 || h < 5, fullmoon: (h >= 19.5 || h < 5) && T.fullMoon, rain: T.wet, rainnight: T.wet && (h >= 18 || h < 5) }; return Object.values(FISH).filter((f) => f.where === w && f.seasons.includes(T.season) && W[f.when]); },
-  _choose(w) { const L = this.about(w), luck = (this.s.rod || 0) * 0.25 + (this.G.kitchen?.effect?.('lucky') ? 0.35 : 0); if (!L.length) return { junk: w === 'cove' ? 'seaweed' : Math.random() < 0.5 ? 'wood' : 'fibre' }; const wt = L.map((f) => 1 / Math.pow(f.sell, 0.75 - luck * 0.7)); let r = Math.random() * wt.reduce((a, b) => a + b, 0); for (let i = 0; i < L.length; i++) if ((r -= wt[i]) <= 0) return L[i]; return L[0]; },
+  /**
+   * Who is about, here and now. A better rod reaches more of them: the copper reel waits two hours either side of a fish's own time and
+   * brings a few from the season next door, and the silver one finds them at any hour, in any weather and in every season, only less often.
+   */
+  about(w) { return this._odds(w).map((o) => o.f); },
+  _odds(w) {
+    const T = this.G.time, h = T.hour, lv = this.s.rod || 0, glow = !!this.G.charms?.on('glowlure'), e = [0, 2, 0][lv], in_ = (a, b) => (h >= a - e && h < b + e) || h + 24 < b + e, night = h >= 20 - e || h < 5 + e;
+    const W = { day: in_(6, 19), any: true, dusk: in_(16.5, 21.5), morning: in_(5, 12), night, fullmoon: night && T.fullMoon, rain: T.wet, rainnight: T.wet && (h >= 18 - e || h < 5 + e) }, out = [];
+    for (const f of Object.values(FISH)) {
+      if (f.where !== w) continue; const far = Math.min(...f.seasons.map((s) => { const d = Math.abs(s - T.season); return Math.min(d, 4 - d); })); if (far > lv) continue;
+      let k = far ? [0, 0.3, 0.4][lv] : 1; if (!W[f.when] && !(glow && !far)) { if (lv < 2) continue; k *= f.when === 'fullmoon' ? 0.25 : 0.5; } out.push({ f, k });
+    } return out;
+  },
+  /** Dearer fish are rarer, a little less so with a better rod. A kind that has only just been caught lets the others have a turn. */
+  _choose(w) {
+    const L = this._odds(w), luck = (this.s.rod || 0) * 0.25 + (this.G.kitchen?.effect?.('lucky') ? 0.35 : 0) + (this.G.charms?.on('glowlure') ? 0.2 : 0), last = (this.last ??= []); if (!L.length) return { junk: w === 'cove' ? 'seaweed' : Math.random() < 0.5 ? 'wood' : 'fibre' };
+    const wt = L.map(({ f, k }) => (k * Math.pow(0.45, last.filter((id) => id === f.id).length)) / Math.pow(f.sell, Math.max(0.1, 0.75 - luck * 0.7))); let r = Math.random() * wt.reduce((a, b) => a + b, 0), i = 0; while (i < L.length - 1 && (r -= wt[i]) > 0) i++; const f = L[i].f; last.push(f.id); if (last.length > 3) last.shift(); return f;
+  },
   // ------------------------------------------------------------ one go at fishing
   async cast(w) {
     const G = this.G, P = G.player, p = G.partner; if (this.on || G.locked) return; const q = (this.q = this.place(w)); this.on = { w, state: 'cast', hold: false, x: 0, y: 0 }; const S = this.on; G.lock('fish'); G.ui.hint?.(null); let more = true; const lucky = () => G.kitchen?.effect?.('lucky');
@@ -56,7 +71,7 @@ export default {
       if (c.p >= 1 || c.off > (c.p > 0.05 ? 2.6 : 4.2) || S.stop) { this.bite = null; this.ring.remove(); this.ring = null; this.shadow.visible = false; S.state = ''; res(c.p >= 1); } }; });
   },
   async _catch(f, w) {
-    const G = this.G, P = G.player, cm = Math.round(f.size[0] + (f.size[1] - f.size[0]) * Math.pow(Math.random(), 1.5)), best = this.s.best[f.id] || 0, first = G.stamp('fish', f.id), rec = cm > best; if (rec) this.s.best[f.id] = cm; this.s.n++; G.stat('fish'); G.audio.sfx('splash'); this._ripple(this.pos.x, this.q.y, this.pos.z); G.add(f.id, 1, { quiet: true }); G.bus.emit('catch', f.id, cm, w); G.ui.emote(P, f.id, 1.8); P.play('cheer'); this.say.textContent = `${f.name}, ${cm} cm!`;
+    const G = this.G, P = G.player, cm = Math.round(f.size[0] + (f.size[1] - f.size[0]) * Math.pow(Math.random(), 1.5)), best = this.s.best[f.id] || 0, first = G.stamp('fish', f.id), rec = cm > best; if (rec) this.s.best[f.id] = cm; this.s.n++; G.stat('fish'); const two = G.charms?.on('twinhook') && Math.random() < 0.5; G.audio.sfx('splash'); this._ripple(this.pos.x, this.q.y, this.pos.z); G.add(f.id, two ? 2 : 1, { quiet: true }); G.bus.emit('catch', f.id, cm, w); G.ui.emote(P, f.id, 1.8); P.play('cheer'); this.say.textContent = two ? `Two at once! ${f.name}, ${cm} cm!` : `${f.name}, ${cm} cm!`;
     if (first) { await G.sched.wait(0.7); G.audio.sfx('fanfare'); await G.ui.card({ icon: f.id, title: f.name, text: `${cm} centimetres of fish! ${{ minnow: 'A tiny silver fish who is always in a hurry.', carp: 'It has a look on its face, as if it knows a secret.', perch: 'All stripy, just like a tiny tiger.', smelt: 'It smells of cucumber. It really does!', pike: 'It has lots of teeth and very few manners.', koi: 'It glows softly, like a little lantern in the water.', trout: 'As speckled as your grandma’s best teacup.', catfish: 'Just look at those lovely long whiskers.', eel: 'It is mostly middle, with a little bit of end.', sardine: 'Where there is one sardine, there are always lots more.', bream: 'It has rosy pink cheeks from all the sea air.', puffcheek: 'Please don’t laugh. It is trying its very best.' }[f.id]}` }); } else { G.audio.sfx('gift'); if (rec) P.say(`[excited] ${cm} centimetres! That’s our biggest one yet!`); else if (Math.random() < 0.5) P.say(`[happy] Look, ${cm} centimetres of ${f.name.toLowerCase()}!`); await G.sched.wait(1.3); } if (G.partner.loc === 'out' && G.partner.distTo(P) < 6) G.partner.play('clap', { dur: 1.2 });
   },
   pondFish() { return this.s.pond; },

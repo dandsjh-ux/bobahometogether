@@ -43,7 +43,7 @@ export class Time {
   release(token) { this.holds.delete(token); }
   get running() { const D = this.G.duo; if (!D?.live) return this.holds.size === 0; if (!D.lead) return !!D.clock?.run; return (this.holds.size === 0 || !D.theirHold) && !(this.s.min >= 1799 && (this.holds.size || D.theirHold)); }
   /** Game minutes for each real second. With two players the slower wish wins. */
-  get rate() { return this.scale * (this.G.state.settings.slowDays || (this.G.duo?.live && this.G.duo.theirSlow) ? 0.5 : 1); }
+  get rate() { return this.scale * (this.G.charms?.on('slowwatch') ? 0.65 : 1) * (this.G.state.settings.slowDays || (this.G.duo?.live && this.G.duo.theirSlow) ? 0.5 : 1); }
   /** Something took a while: let some minutes go by at once. */
   pass(n) { const D = this.G.duo; this.s.min = Math.min(1500, this.s.min + n); if (D?.live && !D.lead) D.pass(n); }
   /** The other player keeps the clock. Ours leans gently towards it, and only jumps when it is far out. */

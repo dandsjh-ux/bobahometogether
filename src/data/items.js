@@ -60,15 +60,29 @@ defineItems([
   ['wood', 'Wood', 'material', 3, 12, 'material'], ['stone', 'Stone', 'material', 3, 12, 'material'], ['fibre', 'Fibre', 'material', 2, 0, 'material'], ['hardwood', 'Hardwood', 'material', 14, 0, 'material'],
   ['ore', 'Copper ore', 'material', 15, 0, 'material'], ['crystal', 'Crystal', 'material', 60, 0, 'material shiny'], ['glasspane', 'Glass', 'material', 10, 30, 'material'], ['oldbrick', 'Old brick', 'material', 12, 0, 'material'],
   ['wool', 'Wool', 'animal', 130, 0, 'soft material'], ['fluff', 'Soft fluff', 'animal', 30, 0, 'soft material'], ['compost', 'Compost', 'farm', 2, 10, 'compost', 'It feeds the soil, so you have a better chance of Lovely and Prize crops.'],
-  ['wildseeds', 'Wild seeds', 'seed', 3, 0, 'seed', 'Plant them and see! They grow into a surprise from this season.'], ['feed', 'Animal feed', 'farm', 1, 3, 'feed', 'Food for your animals. A hen eats 3 a day, and a cow eats 8.'],
-  ['sprinkler1', 'Copper sprinkler', 'farm', 60, 180, 'sprinkler', 'It waters the 8 tiles all around it, every single morning.'], ['sprinkler2', 'Silver sprinkler', 'farm', 200, 600, 'sprinkler', 'It waters the 24 tiles around it, every single morning.'],
+  ['wildseeds', 'Wild seeds', 'seed', 3, 0, 'seed', 'Plant them and see! They grow into a surprise from this season.'], ['feed', 'Animal feed', 'farm', 1, 2, 'feed', 'Food for your animals. A hen eats 1 a day, and a cow eats 3.'],
+  ['sprinkler1', 'Copper sprinkler', 'farm', 60, 180, 'sprinkler', 'It waters the 8 tiles all around it, every single morning. Tap it to move it.'], ['sprinkler2', 'Silver sprinkler', 'farm', 200, 600, 'sprinkler', 'It waters the 24 tiles around it, every single morning. Tap it to move it.'],
   ['blanket', 'Knitted blanket', 'gift', 40, 90, 'soft gift', 'A soft warm blanket, for tucking round a sleepy bear.'], ['wedge', 'Oak wedge', 'gift', 25, 55, 'gift wood', 'A small oak wedge, measured most carefully indeed.'], ['brasskey', 'Brass key', 'key', 0, 0, 'key', 'A little brass key. It fits the old gate to the backyard.'],
 ]);
 // ---------- kitchen cupboard, always sold in the village
 defineItems([
   ['flour', 'Flour', 'pantry', 8, 14, 'grain baking'], ['sugar', 'Sugar', 'pantry', 8, 14, 'sweet baking'], ['rice', 'Rice', 'pantry', 10, 16, 'grain'], ['bread', 'Bread', 'pantry', 12, 20, 'grain bread'], ['oil', 'Oil', 'pantry', 8, 14, 'oil'], ['chocolate', 'Chocolate', 'pantry', 18, 30, 'sweet cocoa'],
-  ['milk', 'Milk', 'pantry', 50, 60, 'milk dairy'], ['butter', 'Butter', 'pantry', 30, 45, 'dairy butter'], ['cheese', 'Cheese', 'pantry', 60, 80, 'dairy cheese'], ['egg', 'Egg', 'pantry', 12, 20, 'egg protein'],
+  ['milk', 'Milk', 'pantry', 50, 60, 'milk dairy'], ['butter', 'Butter', 'pantry', 30, 45, 'dairy butter'], ['cheese', 'Cheese', 'pantry', 60, 80, 'dairy cheese'], ['cream', 'Cream', 'pantry', 28, 0, 'milk dairy cream', 'Thick and soft, straight from the churn. It goes anywhere that milk goes.'], ['egg', 'Egg', 'pantry', 12, 20, 'egg protein'],
   ['duckegg', 'Duck egg', 'animal', 20, 0, 'egg protein'], ['goatmilk', 'Goat milk', 'animal', 35, 0, 'milk dairy'], ['honey', 'Honey', 'animal', 45, 60, 'sweet honey'],
+]);
+// ---------- small wonders from the neighbours' stalls at the summer night market. What they do is in systems/nightstalls.js
+defineItems([
+  ['glowlure', 'Glow-worm lure', 'charm', 0, 140, 'shiny', 'Use it before you go fishing. All day long, every fish of the season will come to look, whatever the hour or the weather.'],
+  ['twinhook', 'Twin hook', 'charm', 0, 160, 'shiny', 'For one whole day, every other catch will bring up a second fish.'],
+  ['moondust', 'Moon dust', 'charm', 0, 320, 'shiny', 'Sprinkle it over your garden, and everything planted there grows a whole day older at once.'],
+  ['starcompost', 'Star compost', 'charm', 0, 180, 'shiny', 'One bag feeds forty patches of dug earth at once, so you may pick more Lovely and Prize crops.'],
+  ['slowwatch', 'Slow pocket watch', 'charm', 0, 220, 'shiny', 'Wind it up, and that whole day will go by a good deal more slowly.'],
+  ['findersglass', 'Finder’s glass', 'charm', 0, 130, 'shiny', 'For one whole day, you will find twice as much of everything out in the wild.'],
+  ['fireflyfizz', 'Firefly fizz', 'charm', 0, 110, 'shiny', 'It tickles all the way down to your paws, and you will both walk much faster until bedtime.'],
+  ['dreamsachet', 'Lavender dream pillow', 'charm', 0, 260, 'shiny', 'Use it before bed. You will dream of a recipe that you do not know, and remember it all.'],
+  ['moonhay', 'Moon hay', 'charm', 0, 120, 'shiny', 'One bundle feeds every one of your animals for the day, and cheers them all up.'],
+  ['cloverbell', 'Clover bell', 'charm', 0, 240, 'shiny', 'Ring it, and everything that your animals make that night will be Lovely or even Prize.'],
+  ['kindribbon', 'Ribbon of kindness', 'charm', 0, 150, 'shiny', 'Wear it for a day, and you will make friends twice as quickly.'],
 ]);
 // ---------- fish. [season list], where, when — see FISH
 export const FISH = {};
