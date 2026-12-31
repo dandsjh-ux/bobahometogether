@@ -73,7 +73,10 @@ three.js + plain JavaScript modules, bundled by esbuild into `build/game.js`. A 
 | `G.post` | `send({id,from,title,text,items:{key:n},buttons,now})`, letters arrive in the postbox next morning |
 | `G.shops` | `open(shopId)` |
 | `G.minigames` | `today()→[ids] play(id) list` |
-| `G.festivals` | `today()→festival|null next()→{festival,inDays} list` |
+| `G.festivals` | `today()→festival|null next()→{festival,inDays} list board()` (the window behind the boards on the green, `FESTBOARDS` in `world/buildings.js`) |
+| `G.skating` | the game on any ice (`G.world.surface(x,z) === 'ice'`): `cur` (the running game, or null), `twirl()` |
+| `G.mountain` | the places `mountain` and `mine`, only open while `G.land.river` is frozen: `up() down() course() dig(node) bites()`. `systems/mountain/foot.js` and `cave.js` build them; `course.js` has `plan(seed,{easy})`, which lays out a Tumble Run without needing a screen, and `run()`. The save always holds the bears at the river, never on the mountain |
+| `G.pixies` | `list today plan()`. Which pixie comes, and where, is worked out from the day, so both devices agree |
 | `G.companion` | `with` (walking paw in paw), `follow(on)`, `activity`, `helpNear(x,z)` |
 | `G.story` | first ten minutes and tips. Flags in `G.state.flags` |
 
@@ -93,6 +96,6 @@ three.js + plain JavaScript modules, bundled by esbuild into `build/game.js`. A 
 
 `node tools/build.mjs --dev` then `node tools/try.mjs "fresh&hour=10&at=24,34" script.mjs`. Address options: `fresh` (temporary save, skips the introduction), `day=15`, `hour=18.5`, `weather=rain`, `at=x,z,yaw,dist,pitch`, `items=wood*50,carrot:1*3`, `buttons=5000`, `all` (everything unlocked and built), `q=high|standard|light`, `who=ba`, `notips`. In the page: `__G`, `await __step(seconds)`.
 
-With two players: `node tools/duo.mjs script.mjs` starts a real server and two copies of Chrome. See `tests/games.mjs`, `tests/gamebreaks.mjs`, `tests/farmtogether.mjs` (`ONLY=cuts` or `ONLY=stress` breaks the connection on purpose), `tests/shutdowns.mjs` and `tools/chaos.mjs` (the tutorial while everything goes wrong).
+With two players: `node tools/duo.mjs script.mjs` starts a real server and two copies of Chrome. See `tests/games.mjs`, `tests/gamebreaks.mjs`, `tests/farmtogether.mjs` (`ONLY=cuts` or `ONLY=stress` breaks the connection on purpose), `tests/mountainduo.mjs` (`PART=1` the news and the skating, `PART=2` the run and the mine), `tests/shutdowns.mjs` and `tools/chaos.mjs` (the tutorial while everything goes wrong).
 
 On a virtual Android tablet: `python android/build.py --test`, install `android/BoAndBa-test.apk`, then `node tools/duo.mjs tests/shutdowns.mjs --app emulator-5554` (with `ADB` set to the path of adb). Two copies of Chrome then play on the app's server while it is switched off and killed.

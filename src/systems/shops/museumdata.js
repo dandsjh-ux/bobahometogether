@@ -1,4 +1,4 @@
-// The Nook's little museum: one hundred and fifteen exhibits, each with a label in Professor Quill's own words.
+// The Nook's little museum: well over a hundred exhibits, each with a label in Professor Quill's own words.
 import { CROPS, TREES, FISH, FORAGE, BERRIES, MINED, HERBS, FLOWERS, FLOWER_COLOURS } from '../../data/items.js';
 import { PLOTS } from '../../world/layout.js';
 export const LABELS = {

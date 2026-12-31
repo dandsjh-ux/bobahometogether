@@ -40,7 +40,7 @@ export class Actor {
     const n = this.net; if (!n) return; n.age = (n.age || 0) + dt; if (n.l !== this.loc) { this.loc = n.l; this.pos.x = n.x; this.pos.z = n.z; this.pos.y = this.G.world.height(n.x, n.z, n.l) + (n.f || 0); }
     const a = Math.min(n.age, 0.3), v = n.v || 0, tx = n.x + Math.sin(n.h) * v * a, tz = n.z + Math.cos(n.h) * v * a, dx = tx - this.pos.x, dz = tz - this.pos.z, d = Math.hypot(dx, dz), k = d > 5 ? 1 : 1 - Math.exp(-dt * 9);
     this.pos.x += dx * k; this.pos.z += dz * k; this.heading = dampAng(this.heading, n.h, 12, dt); this.vel += ((n.age > 0.8 ? 0 : v) - this.vel) * Math.min(1, dt * 14); if (this.vel < 0.05) this.vel = 0; this._moved = true;
-    this.lift = n.f || 0; this.hidden = !!n.q; this.keepAnim = !!n.k; const an = n.a; if (an && an[0] !== this._an) { this._an = an[0]; this.anim = an[1]; this._tok = null; this.creature.play(an[1] || 'idle', an[1] ? { loop: !!an[2], speed: an[3] || 1, hold: !!an[4] } : { loop: true }); }
+    this.lift = n.f || 0; if (n.w !== undefined || this.spin) { const w = n.w || 0; this.spin = w ? (this.spin || 0) + (w - (this.spin || 0)) * Math.min(1, dt * 12) : 0; } this.hidden = !!n.q; this.keepAnim = !!n.k; const an = n.a; if (an && an[0] !== this._an) { this._an = an[0]; this.anim = an[1]; this._tok = null; this.creature.play(an[1] || 'idle', an[1] ? { loop: !!an[2], speed: an[3] || 1, hold: !!an[4] } : { loop: true }); }
   }
   tick(dt) {
     if (this.remote) this._follow(dt);
@@ -54,7 +54,7 @@ export class Actor {
         else { const bx = this.pos.x, bz = this.pos.z; this.grid.move(this.pos, nx * s * dt, nz * s * dt, 0.18); const m = Math.hypot(this.pos.x - bx, this.pos.z - bz); this.vel = m / Math.max(dt, 1e-3); P.stuck = m < s * dt * 0.15 ? P.stuck + dt : 0; if (P.stuck > 0.8) { P.tries = (P.tries || 0) + 1; if (P.tries > 3) { this.path = null; this.vel = 0; P.res(d < 1.2); } else { const e = P.pts[P.pts.length - 1], np = this.grid.path(this.pos.x, this.pos.z, e.x, e.z); P.stuck = 0; if (np) { P.pts = np; P.i = 0; } } } }
       }
     } else if (!this._moved) this.vel = 0;
-    this._moved = false; const y = this.G.world.height(this.pos.x, this.pos.z, this.loc) + (this.lift || 0); this.pos.y += (y - this.pos.y) * Math.min(1, dt * 14); this.root.rotation.y = this.heading;
+    this._moved = false; const y = this.G.world.height(this.pos.x, this.pos.z, this.loc) + (this.lift || 0); this.pos.y += (y - this.pos.y) * Math.min(1, dt * 14); this.root.rotation.y = this.heading + (this.spin || 0);
     if (show) { if (this.vel > 0.1 && this.anim && !this.keepAnim && !this.remote) { this._tok = null; this.an = [this.an[0] + 1, null]; this.anim = null; this.creature.play('idle', { loop: true }); } this.creature.setMove(this.vel); const c = this.G.camera.position; this.creature.update(dt, { camDist: Math.hypot(c.x - this.pos.x, c.y - this.pos.y, c.z - this.pos.z) }); }
   }
   remove() { this.stop(); this.G.actors.delete(this); this.root.removeFromParent(); this.creature.dispose?.(); }

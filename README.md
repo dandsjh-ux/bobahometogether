@@ -25,6 +25,17 @@ A cosy life builder about two small, round, very fluffy bears who inherit a cott
 
 All three are extras. Everything else on the farm can still be done alone, and when only one of you is playing, the other bear helps. With *No timing* switched on in the settings, any press counts.
 
+## Out and about
+
+- **Berry bushes.** Every morning a dozen bushes in Whispering Wood are full of berries. Each season has its own kinds, and the blackberries from the brambles at home grow there all year round.
+- **Pixies.** On some days something twinkles between the trees. Walk up to it, say hello, and you are given a present. Eight different pixies live in the wood, two in each season.
+- **Skating.** In winter the pond and the river in the wood freeze over. Step on the ice and press *Start* at the top of the screen: catch snow stars for a minute, and twirl. Two bears skate for one score.
+- **The Snowy Mountain.** Only in winter. A neighbour comes to tell you both about it on a winter morning. Skate north along the river in Whispering Wood to get to the foot of it. There you will find:
+  - **The Tumble Run**, a track full of things to jump and dodge. It is a new one every time, and there is a treasure chest full of buttons at the top. The first chest of the day is the best one.
+  - **The old mine**, where crystals and minerals can be dug out of the rock with a hoe. There are new ones every day.
+  - **The cave pond**, deep in the mine, with six rare fish that live nowhere else. It gives eight bites a day.
+- **Festival boards.** On the day of a festival two big boards stand on the village green. Tap one to see everything there is to do, and to start it.
+
 ## Seven games for two
 
 | Game | |
@@ -61,9 +72,10 @@ Plain JavaScript and three.js. All models, textures, icons, music and sounds are
     npm install
     npm run build                                  # writes build/
     python android/build.py                        # writes android/BoAndBa.apk (what it needs is explained at the top of that file)
-    npm test                                       # the server, and the shared world
+    npm test                                       # the server, the shared world, and the tracks up the mountain
     node tools/duo.mjs tests/games.mjs             # two real browsers play all the games for two
     node tools/duo.mjs tests/gamebreaks.mjs        # the same, while things go wrong
+    node tools/duo.mjs tests/mountainduo.mjs       # winter for two: skating, the mountain and the mine
     PART=1 node tools/duo.mjs tests/shutdowns.mjs  # the server is switched off and on (PART 1 to 3)
 
 `ARCHITECTURE.md` explains how the parts fit together. Prices, crops, recipes, neighbours and all the words are in `src/data`.

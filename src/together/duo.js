@@ -48,7 +48,7 @@ export class Duo {
   _pose(m) { const G = this.G, a = G.bears?.[this.them]; if (!a || !this.booted) { this._first = m; return; } a.net = { ...m, age: 0 }; this.theirHold = !!m.b; this.theirSlow = !!m.s; this.ride = m.r || null; this.here = true; }
   _sendPose(dt) {
     if ((this.t.pose += dt) < 0.095) return; this.t.pose = 0; const G = this.G, P = G.player, f = (v, n = 2) => +(v || 0).toFixed(n), m = { t: 'p', l: P.loc, x: f(P.pos.x), z: f(P.pos.z), h: f(P.heading), v: f(P.vel, 1), f: f(P.lift), a: P.an };
-    if (P.hidden) m.q = 1; if (P.keepAnim) m.k = 1; if (G.time.holds.size) m.b = 1; if (G.state.settings.slowDays) m.s = 1; if (this.mount) m.r = this.mount;
+    if (P.hidden) m.q = 1; if (P.spin) m.w = f(P.spin); if (P.keepAnim) m.k = 1; if (G.time.holds.size) m.b = 1; if (G.state.settings.slowDays) m.s = 1; if (this.mount) m.r = this.mount;
     const k = JSON.stringify(m); if (k === this._pk && (this._pn = (this._pn || 0) + 0.1) < 1.5) return; this._pk = k; this._pn = 0; this.link.send(m);
   }
   /** Take the other bear into our own paws for a scene that both devices play at the same time. */

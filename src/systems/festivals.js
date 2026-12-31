@@ -17,7 +17,7 @@ import { el, addCSS } from '../core/util.js';
 import { MAT } from '../gfx/kit.js';
 import { ico } from '../ui/ui.js';
 
-addCSS(`.fb-row{display:flex;gap:16px;align-items:center;width:100%;text-align:left;pointer-events:auto;background:#fffdf6;border:3px solid var(--cream3);border-radius:26px 20px 28px 18px;padding:14px 18px;margin-bottom:12px;min-height:92px;color:var(--cocoa);font:600 18px/1.25 'Nunito',sans-serif}.fb-row.big{background:#fff3c9;border-color:var(--berry)}.fb-row>.ico{width:68px;height:68px;flex:none}.fb-row>div{flex:1}.fb-row b{display:block;font:700 24px/1.1 'Baloo 2'}.fb-row[disabled]{opacity:.55}.fb-row .btn{pointer-events:none;flex:none}`);
+addCSS(`.fb-row{display:flex;gap:16px;align-items:center;width:100%;text-align:left;pointer-events:auto;background:#fffdf6;border:3px solid var(--cream3);border-radius:26px 20px 28px 18px;padding:14px 18px;margin-bottom:12px;min-height:92px;color:var(--cocoa);font:600 18px/1.25 'Nunito',sans-serif}.fb-row.big{background:#fff3c9;border-color:var(--berry)}.fb-row>.ico{width:68px;height:68px;flex:none}.fb-row>div{flex:1}.fb-row b{display:block;font:700 24px/1.1 'Baloo 2'}.fb-row.early{opacity:.55}.fb-row .btn{pointer-events:none;flex:none}`);
 const PLAN = [
   [blossom, 'Blossom Picnic', 'marla', 'Lay out a great big rug, fill it with tasty dishes and share them with everyone.'], [seedfair, 'Seed Fair', 'tilly', 'Swap rare seeds with your neighbours, and race little wind-up snails.'],
   [regatta, 'Lantern Regatta', 'nori', 'Fold a little paper boat, pop a light inside and float it down the brook.'], [derby, 'Fishing Derby', 'nori', 'Catch your very biggest fish, and Nori will measure the best three.'],
@@ -54,7 +54,7 @@ export default {
   /** The big board on the green: everything there is to do today, one tap each. */
   board() {
     const f = this.today(), G = this.G, on = this.isOn(); if (!f) return; const k = this.key(f), done = this.didMain(f), go = (w, fn) => { w.close(); G.sched.after(0.15, fn); }; G.audio.sfx('page');
-    const row = (w, { icon, name, note, act, big, did }) => el('button.fb-row' + (big ? '.big' : ''), { disabled: !on, onclick: () => go(w, act) }, ico(icon), el('div', {}, el('b', { text: name }), el('span', { text: note })), on ? el('span.btn' + (did ? '.plain' : ''), { text: did ? 'Again' : 'Join in' }) : null);
+    const row = (w, { icon, name, note, act, big, did }) => el('button.fb-row' + (big ? '.big' : '') + (on ? '' : '.early'), { onclick: () => (this.isOn() ? go(w, act) : G.ui.toast(G.time.min < OPEN ? 'It all begins at ten o’clock' : 'The festival is over for today', 'fest_' + f.id)) }, ico(icon), el('div', {}, el('b', { text: name }), el('span', { text: note })), on ? el('span.btn' + (did ? '.plain' : ''), { text: did ? 'Again' : 'Join in' }) : null);
     const w = G.ui.window({ title: f.name, icon: 'fest_' + f.id, width: 760, body: (b, win) => { const W = win || { close: () => w.close() };
       if (!on) b.append(el('p', { text: 'It all begins at ten o’clock this morning. Come back to this board and tap whatever you fancy.', style: { fontSize: '20px', margin: '0 0 14px' } }));
       b.append(row(W, { icon: f.def.main.icon, name: f.def.main.label, note: f.blurb, act: () => this.main(), big: !done, did: done }));

@@ -52,7 +52,7 @@ svg.ic{display:block;width:100%;height:100%;overflow:visible}
 #act{right:calc(26px + var(--safeR));bottom:calc(24px + var(--safeB));width:108px;height:108px;border-radius:50%;pointer-events:auto;background:var(--cream);box-shadow:0 6px 0 #d8bf96,0 14px 28px rgba(60,35,25,.25);transition:transform .1s,opacity .25s;padding:20px}
 #act::before{content:'';position:absolute;inset:7px;border-radius:50%;border:3px dashed var(--leaf)}
 #act:active{transform:translateY(4px) scale(.97)}#act.dim{opacity:.55}#act.dim::before{border-color:var(--cream3)}
-#act .lbl{position:absolute;right:50%;transform:translateX(50%);top:-34px;background:var(--leaf);color:#fff;font:700 17px/1 'Baloo 2';padding:7px 14px 5px;border-radius:14px;white-space:nowrap}
+#act .lbl{position:absolute;right:50%;transform:translateX(min(50%,66px));top:-34px;background:var(--leaf);color:#fff;font:700 17px/1 'Baloo 2';padding:7px 14px 5px;border-radius:14px;white-space:nowrap}
 #act .lbl:empty{display:none}
 #ring{right:calc(148px + var(--safeR));bottom:calc(26px + var(--safeB));display:flex;gap:10px;align-items:flex-end;flex-direction:row-reverse;pointer-events:none}
 #ring button{pointer-events:auto;width:62px;height:62px;border-radius:50%;background:var(--cream);padding:11px;box-shadow:0 4px 0 #dcc7a0,0 8px 16px rgba(60,35,25,.18);position:relative;transition:transform .12s}
@@ -60,7 +60,7 @@ svg.ic{display:block;width:100%;height:100%;overflow:visible}
 #ring button .n{position:absolute;right:-3px;bottom:-3px;background:var(--cocoa);color:#fff;font:700 14px/1 'Baloo 2';padding:4px 7px 2px;border-radius:10px}
 #ring button .nm{position:absolute;left:50%;transform:translateX(-50%);top:-25px;background:var(--cocoa);color:var(--cream);font:700 14px/1 'Baloo 2';padding:5px 10px 3px;border-radius:10px;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}
 #ring button.on .nm{opacity:1}
-body.left #act{right:auto;left:calc(26px + var(--safeL))}body.left #ring{right:auto;left:calc(148px + var(--safeL));flex-direction:row}
+body.left #act{right:auto;left:calc(26px + var(--safeL))}body.left #act .lbl{transform:translateX(max(50%,calc(100% - 66px)))}body.left #ring{right:auto;left:calc(148px + var(--safeL));flex-direction:row}
 #stick{width:132px;height:132px;border-radius:50%;background:rgba(255,247,232,.35);border:3px dashed rgba(255,247,232,.85);transform:translate(-50%,-50%);opacity:0;transition:opacity .15s}
 #stick.on{opacity:1}#stick i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:var(--cream);box-shadow:0 4px 10px rgba(60,35,25,.3)}
 #hint{left:50%;top:calc(14px + var(--safeT));transform:translateX(-50%);width:max-content;max-width:min(560px,52vw);text-align:center;text-wrap:balance;padding:14px 26px;font-weight:700;pointer-events:none;display:none}#hint.on{display:block;animation:hintin .35s}@keyframes hintin{from{opacity:0;transform:translate(-50%,-14px)}}#ui:has(#morning) #hint,#ui:has(#place.on) #hint{visibility:hidden}
