@@ -166,7 +166,7 @@ export class UI {
       el: frame, body: bodyEl, foot: footEl, back, closed: null,
       setTitle: (t) => (frame.querySelector('h2').textContent = t),
       setFoot: (...k) => { footEl.replaceChildren(...k.flat().filter(Boolean)); footEl.style.display = footEl.children.length ? '' : 'none'; },
-      show: (tid) => { win.tab = tid; row.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.id === tid)); bodyEl.replaceChildren(); bodyEl.scrollTop = 0; tabs.find((t) => t.id === tid).render(bodyEl, win); },
+      show: (tid) => { win.tab = tid; row.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.id === tid)); bodyEl.replaceChildren(); bodyEl.style.overflow = ''; bodyEl.scrollTop = 0; tabs.find((t) => t.id === tid).render(bodyEl, win); },
       refresh: () => { const y = bodyEl.scrollTop; if (tabs) { win.show(win.tab); } else if (typeof body === 'function') { bodyEl.replaceChildren(); body(bodyEl, win); } bodyEl.scrollTop = y; },
       close: () => { if (!this.wins.includes(win)) return; this.wins.splice(this.wins.indexOf(win), 1); back.remove(); if (hold) { G.time.release(tok); } G.unlock(tok); G.audio.sfx('close'); onClose?.(); win._res(); },
     };

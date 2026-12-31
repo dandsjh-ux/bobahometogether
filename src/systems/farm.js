@@ -6,7 +6,8 @@ import { CROPS, TREES, FLOWERS, FLOWER_COLOURS, HERBS, item, itemName, sellPrice
 import { PLOTS, plotAt, plot, HOME } from '../world/layout.js';
 import { KEEPSAKES, HERB_AT, HEAP_AT } from '../data/keepsakes.js';
 import { Tiles, idx, tx, tz, CROP_LIST, SITES, isBed, POTS, SIZE, WHOPPERS, oneOf } from './farm/tiles.js';
-import { OBS, defObstacles } from './farm/obstacles.js';
+import { OBS, OB_CH, defObstacles } from './farm/obstacles.js';
+import { growWeeds } from './farm/weeds.js';
 import { defCrops, defFlowers, defHerbs, cropType } from './farm/cropmodels.js';
 import { defTrees, keepsakeModel, herbSpiral, HERB_SPOT, heapModel } from './farm/keepmodels.js';
 import { Pool } from './farm/pool.js';
@@ -19,7 +20,7 @@ const SIDES = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 const around8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 export default {
   id: 'farm',
-  defaults: () => ({ ob: {}, tot: {}, so: {}, tools: { hoe: 0, can: 0, sickle: 0, axe: 0, hammer: 0 }, seed: 'radish_seed', trees: [], flowers: {}, herbs: {}, spr: [], giants: [], big: {}, bigday: 0, keep: {}, done: {}, crate: {}, used: {} }),
+  defaults: () => ({ ob: {}, tot: {}, so: {}, tools: { hoe: 0, can: 0, sickle: 0, axe: 0, hammer: 0 }, seed: 'radish_seed', trees: [], flowers: {}, herbs: {}, spr: [], giants: [], big: {}, bigday: 0, keep: {}, done: {}, crate: {}, used: {}, weedy: 0 }),
   init(G) {
     G.farm = this; this.G = G; this.tool = 'paw'; this.q = []; this.things = new Map(); this.giantKeys = new Set(); this.held = new Map(); this.keepObj = {}; this.T = new Tiles(this.s, G.state.seed || 1);
     this.group = new THREE.Group(); this.group.name = 'farm'; G.world.out.add(this.group); this.pool = new Pool(G, this.group);
@@ -58,7 +59,7 @@ export default {
   plotProgress(id) { return { left: this.T.left[id] || 0, total: this.s.tot[id] || 1, cleared: !this.T.left[id] }; }, keepsakeName: (id) => KEEPSAKES[id]?.name || '',
   toolLevel(id) { return this.s.tools[id] || 0; }, upgrade(id) { this.s.tools[id] = Math.min(3, this.toolLevel(id) + 1); this.G.bus.emit('tool', id, this.s.tools[id]); this.G.save(); this._ring(); return this.s.tools[id]; },
   isClear(x, z) { const i = idx(x, z); return i < 0 ? false : !this.T.ob[i] && !this.T.crop[i] && !this.T.soil[i] && !this.things.has(i) && !this.held.has(i) && this.T.site[i] >= 0; },
-  reserve(id, { x, z, w, d }) { const list = []; for (let j = Math.floor(z - d / 2); j < z + d / 2; j++) for (let i = Math.floor(x - w / 2); i < x + w / 2; i++) { const k = idx(i, j); if (k < 0) continue; const h = this.held.get(k); if ((h && h !== id) || this.T.ob[k] || this.T.crop[k] || this.things.has(k)) return false; list.push(k); } this.release(id); for (const k of list) { this.held.set(k, id); if (this.T.soil[k]) { this.T.soil[k] = 0; this._show(k); this.dirty = true; } } return true; },
+  reserve(id, { x, z, w, d }) { const list = []; for (let j = Math.floor(z - d / 2); j < z + d / 2; j++) for (let i = Math.floor(x - w / 2); i < x + w / 2; i++) { const k = idx(i, j); if (k < 0) continue; const h = this.held.get(k); if ((h && h !== id) || (this.T.ob[k] && !this.T.obs[this.T.ob[k]]?.weed) || this.T.crop[k] || this.things.has(k)) return false; list.push(k); } this.release(id); for (const k of list) { this.held.set(k, id); const o = this.T.obs[this.T.ob[k]]; if (o) this._unweed(o); if (this.T.soil[k]) { this.T.soil[k] = 0; this._show(k); this.dirty = true; } } return true; },
   release(id) { for (const [k, v] of this.held) if (v === id) this.held.delete(k); },
   counts() { let tilled = 0, planted = 0, watered = 0; const T = this.T; for (let i = 0; i < SIZE; i++) if (T.soil[i]) { tilled++; if (T.crop[i]) { planted++; if (T.wet[i]) watered++; } } return { tilled, planted, watered }; },
   ripe(i) { const c = this.T.crop[i]; return !!c && this.T.age[i] >= CROPS[CROP_LIST[c - 1]].days; },
@@ -76,7 +77,10 @@ export default {
   setTool(id) { this.tool = id; this.cancel(); this._ring(); },
   // ------------------------------------------------------------ showing things
   _y(x, z) { return this.G.world.height(x, z); },
-  _showOb(o) { const oneD = o.w === 1 && o.d === 1, id = 'ob' + o.id, r = hash01('r', o.x, o.z); this.pool.put(id, `ob_${o.kind}${o.look}`, { x: o.cx, z: o.cz, y: this._y(o.cx, o.cz), ry: oneD ? r * 6.28 : o.turn ? Math.PI / 2 : (OBS[o.kind].turned ? 0 : Math.floor(r * 4) * Math.PI / 2), s: 0.92 + r * 0.16 }); if (OBS[o.kind].block) this.G.world.grid.block(id, { x: o.cx, z: o.cz, w: o.w * 0.82, d: o.d * 0.82 }); },
+  _showOb(o) { const oneD = o.w === 1 && o.d === 1, id = 'ob' + o.id, r = hash01('r', o.x, o.z); this.pool.put(id, `ob_${o.kind}${o.look}`, { x: o.cx, z: o.cz, y: this._y(o.cx, o.cz), ry: oneD ? r * 6.28 : o.turn ? Math.PI / 2 : (OBS[o.kind].turned ? 0 : Math.floor(r * 4) * Math.PI / 2), s: (0.92 + r * 0.16) * (o.weed === 1 ? 0.62 : 1) }); if (OBS[o.kind].block) this.G.world.grid.block(id, { x: o.cx, z: o.cz, w: o.w * 0.82, d: o.d * 0.82 }); },
+  /** Something has grown here: one of the letters of the save. */
+  _grow(c, x, z, plot) { const q = OB_CH[c], o = this.T._add(q.kind, x, z, q.turn, plot, q.weed); this._showOb(o); this.dirty = true; return o; },
+  _unweed(o) { const id = 'ob' + o.id; this.T.remove(o); this.G.world.grid.unblock(id); this.pool.drop(id); this.dirty = true; },
   _show(i) {
     this.dirty = true; const T = this.T, x = tx(i) + 0.5, z = tz(i) + 0.5, y = this._y(x, z); const was = this.pool.has('so' + i); if (T.soil[i]) this._earth(i); else this.pool.drop('so' + i); if (was !== !!T.soil[i]) for (const [a, b] of SIDES) { const j = idx(tx(i) + a, tz(i) + b); if (j >= 0 && this.pool.has('so' + j)) this._earth(j); }
     const c = T.crop[i]; if (c) { const id = CROP_LIST[c - 1], C = CROPS[id], k = T.age[i] / C.days, type = T.wild[i] && k < 1 ? 'cr_mystery' : T.age[i] === 0 ? 'cr_seed' : cropType(id, k >= 1 ? 3 : k < 0.45 ? 1 : 2); this.pool.put('cr' + i, type, { x, z, y: y + 0.06, ry: hash01('c', i) * 6.28, s: (0.94 + hash01('d', i) * 0.12) * (this.isBig(i) ? WHOPPERS[id] : 1) }); } else this.pool.drop('cr' + i);
@@ -148,7 +152,7 @@ export default {
       if (A === G.player && this.stopped) return; o.hit++; const p = A.play(push ? 'push' : tool === 'sickle' ? 'sickle' : tool === 'axe' ? 'chop' : 'hammer', { dur: O.dur }); G.sched.after(O.dur * 0.55, () => { G.audio.sfx(o.hit >= need ? O.end || O.sound : O.sound); this._burst(o.cx, 0.35, o.cz, O.chip, o.hit >= need ? 12 : 5); this._wobble(id); }); await p;
     }
     if (o.gone) return; this.T.remove(o); this.dirty = true; G.world.grid.unblock(id); this._vanish(id); this._loot(o); G.stat('cleared'); G.bus.emit('clear', o.kind, o.cx, o.cz); this.dirty = true;
-    if (!this.T.left[o.plot]) this._plotDone(o.plot);
+    if (!o.weed && !this.T.left[o.plot]) this._plotDone(o.plot);
   },
   _loot(o) {
     const G = this.G, a = (k, n) => n > 0 && G.add(k, n), r = rand, c = (p) => r() < p;
@@ -165,9 +169,10 @@ export default {
   _tileAt(p) { return p.g ? idx(p.g.x, p.g.z) : -1; },
   _down(p) { if (!this.active() || p.button === 2) return false; const i = this._tileAt(p); if (i < 0) return false; this.paint = { list: [], cut: [], last: null, start: i, why: null, n: 0 }; this._stroke(p); return true; },
   _move(p) { if (this.paint) this._stroke(p); },
+  /** Crops are safe from the sickle, whatever its level: a stroke with a weed anywhere in it cuts weeds only, and a growing plant is only ever cut down one at a time. */
   _stroke(p) {
     const P = this.paint, i = this._tileAt(p); if (i < 0) return; const a = P.last ?? i, x0 = tx(a), z0 = tz(a), x1 = tx(i), z1 = tz(i), n = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0), 1); P.last = i;
-    for (let k = 0; k <= n; k++) { const j = idx(Math.round(x0 + ((x1 - x0) * k) / n), Math.round(z0 + ((z1 - z0) * k) / n)); if (j < 0 || P.list.includes(j) || this.q.some((q) => q.i === j)) continue; const o = this.T.ob[j]; if (o && P.list.some((q) => this.T.ob[q] === o)) continue; const c = this.check(this.tool, j); if (c === true) { if (this.tool === 'seed' && P.list.length + this.q.length >= this.G.count(this.s.seed)) continue; P.list.push(j); this.G.audio.sfx('tick', { vol: 0.4, rate: 1 + P.list.length * 0.02 }); } else if (typeof c === 'string') P.why = c; else if (this.tool === 'sickle' && this.check('cut', j) === true && !P.cut.includes(j)) P.cut.push(j); }
+    for (let k = 0; k <= n; k++) { const j = idx(Math.round(x0 + ((x1 - x0) * k) / n), Math.round(z0 + ((z1 - z0) * k) / n)); if (j < 0 || P.list.includes(j) || this.q.some((q) => q.i === j)) continue; const o = this.T.ob[j]; if (o && P.list.some((q) => this.T.ob[q] === o)) continue; const c = this.check(this.tool, j); if (c === true) { if (this.tool === 'sickle') { if (o && !P.weeds) { P.weeds = true; P.list = P.list.filter((q) => this.T.ob[q]); } else if (!o && P.weeds) continue; } if (this.tool === 'seed' && P.list.length + this.q.length >= this.G.count(this.s.seed)) continue; P.list.push(j); this.G.audio.sfx('tick', { vol: 0.4, rate: 1 + P.list.length * 0.02 }); } else if (typeof c === 'string') P.why = c; else if (this.tool === 'sickle' && !P.cut.length && this.check('cut', j) === true) P.cut.push(j); }
     this._marks();
   },
   _up(p, cancelled) {
@@ -233,8 +238,13 @@ export default {
     let more = fresh.filter(() => rand() < 0.07).slice(0, 2); if (!more.length && fresh.length && G.time.day - this.s.bigday >= 4) more = [rand.pick(fresh)]; for (const i of more) { const id = CROP_LIST[T.crop[i] - 1]; this.s.big[i] = 1; this.s.bigday = G.time.day; const text = `One ${oneOf(id)} has grown enormous! It will take both of you to pull it up.`, twin = news.find((q) => q.text === text); if (twin) twin.text = 'Two crops have grown enormous! It will take both of you to pull them up.'; else news.push({ icon: id, text }); }
     for (let z = 0; z < 62; z++) for (let x = 0; x < 62; x++) { const c = T.crop[idx(x, z)], C = c && CROPS[CROP_LIST[c - 1]]; if (!C?.giant) continue; let ok = true; for (let b = 0; b < 3 && ok; b++) for (let a = 0; a < 3 && ok; a++) { const j = idx(x + a, z + b); ok = T.crop[j] === c && this.ripe(j); } if (ok && rand() < 0.1) { for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) { const j = idx(x + a, z + b); T.crop[j] = 0; T.age[j] = 0; T.giant[j] = 1; delete this.s.big[j]; this._show(j); } const g = { x, z, c: C.id }; this.s.giants.push(g); this._showGiant(g); news.push({ icon: C.id, text: `Goodness! Something enormous has grown in the night!` }); } }
     const born = []; for (const k in this.s.flowers) { const f = this.s.flowers[k]; f.a = Math.min(9, f.a + 1); if (!this._bloom(f)) continue; for (const [a, b] of around8.slice(0, 2)) { const j = idx(tx(+k) + a, tz(+k) + b), o = this.s.flowers[j]; if (o && o.f === f.f && this._bloom(o) && o.c !== f.c && rand() < 0.14) { const free = around8.map(([u, v]) => idx(tx(+k) + u, tz(+k) + v)).filter((q) => q >= 0 && this.isClear(tx(q), tz(q)) && T.site[q] === 0); if (free.length) born.push([rand.pick(free), f.f, MIXCOL[[f.c, o.c].sort().join()] || rand.pick([f.c, o.c])]); } } }
-    for (const [i, f, c] of born) if (!this.s.flowers[i]) { this.s.flowers[i] = { f, c, a: 1 }; this.things.set(i, { k: 'fl' }); } if (born.length) news.push({ icon: `${born[0][1]}_${born[0][2]}`, text: 'A new flower has seeded itself.' });
+    for (const [i, f, c] of born) if (!this.s.flowers[i]) { this.s.flowers[i] = { f, c, a: 1 }; this.things.set(i, { k: 'fl' }); } if (born.length) news.push({ icon: `${born[0][1]}_${born[0][2]}`, text: 'A new flower has seeded itself.' }); this._weeds(G, news);
     let sum = 0, n = 0; for (const k in this.s.crate) { sum += sellPrice(k) * this.s.crate[k]; n += this.s.crate[k]; } if (n) { if (G.charms?.owns('luckybutton')) sum = Math.round(sum * 1.1); this.s.crate = {}; G.earn(sum, 'crate'); news.push({ icon: 'crate', text: `Your crate sold ${plural(n, 'thing')} in the night for ${sum} buttons.` }); }
+  },
+  /** Ground that nobody uses goes wild again, little by little. Winter gives everybody a rest from it. */
+  _weeds(G, news) {
+    if (G.time.season === 3) return; const { fresh, thick } = growWeeds(this, G.dayRng('weeds'), G.time.wet), s = this.s, day = G.time.day;
+    if (thick.length && day - s.weedy >= 5) { s.weedy = day; news.push({ icon: 'sickle', text: `The weeds in ${plot(thick[0]).name} have grown into a thick bush. A sickle will soon clear it.` }); } else if (fresh && !s.weedy) { s.weedy = day; news.push({ icon: 'sickle', text: 'A few weeds have popped up on the ground you aren’t using. Cut them while they’re small, or they will slowly grow into thick bushes.' }); }
   },
   morning(G, news, { newSeason } = {}) {
     const T = this.T; T.wet.fill(0); this.s.used = {};
@@ -286,7 +296,7 @@ export default {
       case 'barn': { spin(pt.spin, 'y', 12.56, 2.4, 'spin'); G.audio.sfx('hen'); await G.sched.wait(1.6); const w = G.time.weatherOn(G.time.day + 1); G.ui.bubble(P, { sun: '[happy] The weather hen says it will be sunny tomorrow.', rain: '[happy] She says rain tomorrow. The plants will cheer!', breeze: 'A breezy one tomorrow.', storm: 'A storm tomorrow! Blankets ready.', haze: '[sleepy] She says it will be warm and hazy tomorrow.', snow: '[excited] She says snow tomorrow! Real snow!', fog: '[think] She says it will be foggy tomorrow, so we’d better bring a lantern.' }[w] || '[think] She’s still having a think about tomorrow.'); break; }
       case 'coop': spin(pt.sails, 'z', 25, 6, 'spin'); G.audio.sfx('whoosh'); break;
       case 'long': spin(pt.spin, 'z', 0.25, 2); G.ui.bubble({ pos: { x: K.x, y: 0, z: K.z }, headTop: (v) => v.set(K.x, 2.4, K.z), id: 'turnip', name: 'Sir Turnip', loc: 'out' }, rand.pick(['[laugh] The crows send their very best wishes, Sir Turnip.', '[happy] I’ve stood next to far worse things than a turnip.', '[happy] It’s lovely weather for a bit of straw, isn’t it?', 'A bow? How kind. I cannot bend.'])); P.play('wave', { dur: 1 }); break;
-      case 'stony': G.kitchen?.open?.('oven'); break;
+      case 'stony': G.kitchen?.open?.('oven', [], true); break;
       case 'glass': spin(pt.spin, 'y', 9, 4, 'spin'); G.audio.sfx('splash'); this._drops(K.x, K.z, 3); P.play('happy', { dur: 1.4 }); G.bus.emit('splash'); say(['[surprised] Ooh, that’s cold! Very cold! Do it again!', '[laugh] Splash! Now both my ears are soaking.']); break;
       case 'bramble': { const w = rand() < 0.5; await G.partner.walkTo(K.x + 1.2, K.z + 0.5); P.play('think', { dur: 2.2 }); await G.partner.play('think', { dur: 2.2 }); G.audio.sfx('tick'); (w ? P : G.partner).play('happy', { dur: 1.6 }); G.partner.say(w ? '[happy] You win! Though I was only being polite, you know.' : '[proud] I win! I counted every move on my paws.'); G.stat('chequers'); break; }
       case 'sunny': spin(pt.swing, 'x', 0.6, 3.2); G.audio.sfx('bell'); G.sched.after(1.1, () => G.audio.sfx('bell')); G.partner.emote('happy'); break;

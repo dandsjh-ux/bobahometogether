@@ -20,7 +20,7 @@ export function refresh(G, paths) {
 }
 function farm(G, has, ids) {
   const F = G.farm, T = F.T, W = G.world; if (!T) return; const plots = new Set([...ids(/^farm\.so\.([^.]+)/), ...ids(/^farm\.ob\.([^.]+)/)]);
-  for (const p of PLOTS) if (plots.has(p.id) || has(/^farm\.(so|ob)$/)) { const { tiles, gone } = T.take(p); for (const o of gone) { const id = 'ob' + o.id; T.remove(o); W.grid.unblock(id); F._vanish(id); if (gone.length < 4) F._burst(o.cx, 0.35, o.cz, ['#8fae4a', '#b98a5e'], 6); } for (const i of tiles) F._show(i); }
+  for (const p of PLOTS) if (plots.has(p.id) || has(/^farm\.(so|ob)$/)) { const { tiles, gone, grown } = T.take(p); for (const o of gone) { const id = 'ob' + o.id; T.remove(o); W.grid.unblock(id); F._vanish(id); if (gone.length < 4) F._burst(o.cx, 0.35, o.cz, ['#8fae4a', '#b98a5e'], 6); } for (const [c, x, z] of grown) F._grow(c, x, z, p.id); for (const i of tiles) F._show(i); }
   if (has(/^farm\.flowers/)) { for (const [i, t] of [...F.things]) if (t.k === 'fl' && !F.s.flowers[i]) { F.things.delete(i); F._show(i); } for (const k in F.s.flowers) { F.things.set(+k, { k: 'fl' }); F._show(+k); } }
   if (has(/^farm\.spr/)) { const now = new Map(F.s.spr.map((p) => [p.i, p])); for (const [i, t] of [...F.things]) if (t.k === 'sp' && !now.has(i)) { F.things.delete(i); F._show(i); } for (const [i, p] of now) { F.things.set(i, { k: 'sp', p }); F._show(i); } }
   if (has(/^farm\.trees/)) for (const t of F.s.trees) { const i = idx(t.x, t.z), was = F.things.get(i); if (was?.t !== t) { if (was) { W.removeSpot('tr' + i); W.grid.unblock('tr' + i); } F._addTree(t); } F._showTree(t); }

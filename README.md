@@ -23,7 +23,10 @@ A cosy life builder about two small, round, very fluffy bears who inherit a cott
 - **The Heart Tree.** A tiny tree with a sign, just to the right of the cottage. It grows in every night after you have both given it a drink, by can or by hose. After 12 such nights it is covered in buds. Put a paw on it together, and see what happens. It never withers, so there is no hurry.
 - **Heave-ho!** Now and then a ripe radish, carrot, leek, rhubarb, sunflower, melon, pumpkin or snow cabbage grows enormous overnight. The morning news and a note beside it tell you that it takes two. Your partner is asked to come, and then you both press *HO!* as the ring closes. The giant three by three crops are pulled up in the same way.
 
-All three are extras. Everything else on the farm can still be done alone, and when only one of you is playing, the other bear helps. With *No timing* switched on in the settings, any press counts.
+- **Weeds.** Ground that nobody uses slowly goes wild again: first a small tuft, then long grass, then brambles, and after some weeks a thick bush. The sickle clears all of it, and never touches a crop while it cuts weeds. Nothing grows close enough to a crop to block it, nothing grows in winter, and a field you have cleared still counts as cleared.
+- **Outdoor ovens.** The stone bread oven and the clay oven always bake more than one of a dish.
+
+The first three are extras. Everything else on the farm can still be done alone, and when only one of you is playing, the other bear helps. With *No timing* switched on in the settings, any press counts.
 
 ## Out and about
 

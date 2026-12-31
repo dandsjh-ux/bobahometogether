@@ -22,6 +22,8 @@ export const OBS = {
   root: { ch: 'k', name: 'A giant root', w: 2, d: 2, tool: 'axe', need: 2, hits: 9, dur: 0.55, block: true, verb: 'Chop', looks: 2, sound: 'axe', end: 'treefall', chip: ['#b98350', '#6b4530'] },
 };
 export const OB_CH = {}; for (const [id, o] of Object.entries(OBS)) { OB_CH[o.ch] = { kind: id, turn: 0 }; if (o.turned) OB_CH[o.turned] = { kind: id, turn: 1 }; }
+/** What has grown back since, one letter for each stage: a small tuft, long grass, brambles, a thicket. These never count as part of clearing a plot. */
+export const WEED = ['', 'h', 'i', 'c', 'C']; ['', 'grass', 'grass', 'bramble', 'thicket'].forEach((kind, n) => { if (n) OB_CH[WEED[n]] = { kind, turn: 0, weed: n }; });
 
 /** How much of what grows on each plot. Tuned so that clearing takes the minutes the design asks for. */
 export const MIX = {
