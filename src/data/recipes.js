@@ -1,6 +1,6 @@
 // Everything that can be cooked: 60 exact recipes, 15 families named after what went in, and Muddle Pudding.
 // Order of matching: exact recipe, then family, then muddle. Pure data and logic, no DOM: safe to import anywhere.
-import { ITEMS, CROPS, TREES, FISH, FORAGE, defineItems, registerResolver, item, baseId, qualityOf } from './items.js';
+import { ITEMS, CROPS, TREES, FISH, FORAGE, BERRIES, defineItems, registerResolver, item, baseId, qualityOf } from './items.js';
 
 export const STATIONS = {
   pan: { name: 'Stove pan', verb: 'fry', tip: 'Flick upwards to flip it over' }, pot: { name: 'Stove pot', verb: 'simmer', tip: 'Stir round in slow, gentle circles' },
@@ -28,7 +28,8 @@ export const TINT = {
   cherry: '#c92a4a', plum: '#8a4f9e', apple: '#dd4a3a', pear: '#c5cf5a', mango: '#f5a53a', coconut: '#fbf4e4', cocoa: '#6e4327', mint: '#6fc28a', basil: '#4fa04f', thyme: '#7d9e5c', rosemary: '#5f8a5c', lavender: '#a48ad6',
   flour: '#f8ecd4', sugar: '#fffdf8', rice: '#fbf6e6', bread: '#e3b06a', oil: '#efcf4a', chocolate: '#7a4a2c', milk: '#fffaf0', butter: '#fbe08a', cream: '#fff6e2', cheese: '#f8c84a', egg: '#ffcf52', duckegg: '#ffc24a', goatmilk: '#fff8ea', honey: '#f2a93a',
   minnow: '#a9bcc4', carp: '#d99a55', perch: '#9fb35a', smelt: '#c4d4dc', pike: '#8fa06a', koi: '#f0803c', trout: '#c79a7a', catfish: '#8a8494', eel: '#6f7a72', sardine: '#9db6c8', bream: '#e0a0a0', puffcheek: '#e8cf7a',
-  wildgarlic: '#86bf62', morel: '#a77f58', primrose: '#f7e27a', raspberry: '#e0486a', elderflower: '#f8f3da', chanterelle: '#f0ae3c', hazelnut: '#b57f4a', blackberry: '#5c3a6e', penny: '#b98a5c', acorn: '#a9763f', rosehip: '#dc4a35', snowmushroom: '#f3efe6', seaweed: '#4f8f6a',
+  wildgarlic: '#86bf62', morel: '#a77f58', primrose: '#f7e27a', raspberry: '#e0486a', elderflower: '#f8f3da', chanterelle: '#f0ae3c', hazelnut: '#b57f4a', blackberry: '#5c3a6e', penny: '#b98a5c', acorn: '#a9763f', rosehip: '#dc4a35', snowmushroom: '#f3efe6',
+  woodstrawberry: '#ea3f45', gooseberry: '#b5d45f', bilberry: '#4a5aa8', redcurrant: '#e0302f', elderberry: '#4a2a55', sloe: '#4f5f9a', frostberry: '#8fd0f0', cloudberry: '#f5a33c', seaweed: '#4f8f6a',
 };
 
 // ------------------------------------------------------------------ the sixty
@@ -37,7 +38,7 @@ export const RECIPES = {};
 const parse = (s) => s.split(' ').flatMap((w) => { const [q, n] = w.split('*'), slot = q[0] === '#' ? { tag: q.slice(1) } : { id: q }; return Array(+(n || 1)).fill(slot); });
 const slotPrice = (s) => ITEMS[s.id || LOOSE[s.tag][1]].sell;
 const priceOf = (total) => Math.round(total * 1.4 + 10);
-const seasonOf = (id) => { if (CROPS[id]) return CROPS[id].glass ? null : [CROPS[id].season]; if (TREES[id]) return TREES[id].glass ? null : [TREES[id].season]; if (FISH[id]) return FISH[id].seasons; for (const s in FORAGE) if (FORAGE[s].includes(id)) return [+s]; return null; };
+const seasonOf = (id) => { if (CROPS[id]) return CROPS[id].glass ? null : [CROPS[id].season]; if (TREES[id]) return TREES[id].glass ? null : [TREES[id].season]; if (FISH[id]) return FISH[id].seasons; for (const s in FORAGE) if (FORAGE[s].includes(id) || BERRIES[s].includes(id)) return [+s]; return null; };
 const TASTES = ['fruit', 'veg', 'leafy', 'root', 'nut', 'mushroom', 'fish', 'sea', 'dairy', 'butter', 'cheese', 'herb', 'berry', 'spicy', 'tropical', 'cocoa', 'honey'];
 const tastes = (ids) => TASTES.filter((t) => ids.some((id) => ITEMS[id].tags.includes(t)));
 /** [id, name, station, ingredients, effect, art kind, colours, topping, extra tags, description, crumb of story, clue] */

@@ -1,7 +1,7 @@
 // All painted lettering in the world on one canvas: shop boards, way signs, notices, festival banners.
 import * as THREE from 'three';
 import { SHOPS } from '../layout.js';
-const W = 1024, H = 1792;
+const W = 1024, H = 1920;
 export const SIGNS = {}, WHITE = [16 / W, 1 - 16 / H];
 const LOOK = { // board, edge, letters
   thatch: ['#f0cf8e', '#9a6a3a', '#5a3a24'], nook: ['#3f5a86', '#26395c', '#fff0cf'], post: ['#d9573f', '#9c3527', '#fff6e4'], bakery: ['#fbe3c4', '#c8793f', '#8a3b32'], woolly: ['#a88bcb', '#6f549a', '#fff6ee'],
@@ -14,6 +14,8 @@ const way = (id, text, arrow) => put(id, 250, 70, { text, b: '#f3dcae', e: '#a47
 way('to_village', 'Thimblebrook', 1); way('to_home', 'Bo and Ba', -1); way('to_wood', 'The wood', -1); way('to_cove', 'Shell Cove', 1); way('to_home2', 'Home', -1); way('to_village2', 'Village', 1); way('home', 'Bo and Ba'); way('news', 'Today'); way('soon', 'Oswin at work'); way('market', 'Market');
 const FEST = { blossom: ['Blossom Picnic', '#f7b7c8', '#b84a72', '#7a2f4d'], seedfair: ['Seed Fair', '#d9e8a0', '#7f9e3f', '#4b6424'], regatta: ['Lantern Regatta', '#9fd6ea', '#3f8fb5', '#1f5674'], derby: ['Fishing Derby', '#7cc0d8', '#2f6f94', '#fffdf0'], harvest: ['Harvest Table', '#f4bd63', '#b8651f', '#6e3312'], moon: ['Moon Night', '#4a5591', '#2b3364', '#ffe9ae'], snowbear: ['Snow Bear Contest', '#e4f0fb', '#7fa3cf', '#3f5f92'], longnight: ['The Long Night', '#a83c4a', '#6e2230', '#ffe2a6'] };
 for (const [id, [text, b, e, t]] of Object.entries(FEST)) put('fest_' + id, 508, 84, { text, b, e, t });
+put('fest_join', 508, 84, { text: 'Join in here!', b: '#fff3c9', e: '#d9486e', t: '#a82f52' });
+put('to_mountain', 380, 84, { text: 'Snowy Mountain', b: '#e4f0fb', e: '#5f86b8', t: '#2f4f80' }); put('mine', 380, 84, { text: 'The old mine', b: '#e0b77a', e: '#7a5232', t: '#4a2f2a' }); put('course', 380, 84, { text: 'The Tumble Run', b: '#d9486e', e: '#8a2747', t: '#fff6e4' }); put('to_valley', 380, 84, { text: 'Back to the wood', b: '#f3dcae', e: '#a4713f', t: '#5a3b2e' });
 put('notes', 250, 180, { draw: notes }); put('clock', 180, 180, { draw: clock }); put('letter', 120, 84, { draw: letter }); put('books', 380, 90, { draw: books }); put('ruler', 380, 40, { draw: ruler }); put('straw', 256, 200, { draw: straw });
 { let x = 40, row = 0; for (const s of list) { if (x + s.w > W) { x = 0; y += row + 4; row = 0; } s.x = x; s.y = y; x += s.w + 4; row = Math.max(row, s.h); SIGNS[s.id] = { u0: (x - s.w - 3) / W, u1: (x - 5) / W, v0: 1 - (y + s.h - 1) / H, v1: 1 - (y + 1) / H, aspect: s.w / s.h }; } if (y + row > H) console.warn('sign atlas is too small', y + row); }
 

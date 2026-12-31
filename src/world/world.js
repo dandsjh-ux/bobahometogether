@@ -18,6 +18,8 @@ export class World {
   /** Raised floors (dock, bridge): fn(x,z) → height or null. */
   addFloor(fn) { (this.floors ??= []).push(fn); }
   height(x, z, loc = this.loc) { if (loc === 'out' && this.floors) for (const f of this.floors) { const h = f(x, z); if (h !== null && h !== undefined) return h; } const l = this.locs[loc] || this.locs.out; return l.height ? l.height(x, z) : l.y; }
+  /** What is underfoot in any place: outdoors the land knows, elsewhere the place may say. */
+  surface(x, z, loc = this.loc) { return loc === 'out' ? this.G.land?.surface?.(x, z) || 'grass' : this.locs[loc]?.surface?.(x, z) || 'wood'; }
   baseY() { return this.locs[this.loc].y || 0; }
   /** Indoor place: {group, grid, height?(x,z), y, camera:{min,max,dist,pitch,pmin,pmax,yaw:[a,b]}, onEnter?, onExit?} */
   addLocation(id, l) { this.locs[id] = l; if (l.group) { l.group.visible = id === this.loc; if (!l.group.parent) this.G.scene.add(l.group); } }

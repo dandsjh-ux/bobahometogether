@@ -58,7 +58,7 @@ export class Game {
   lock(t) { this.locks.add(t); this.player?.stop(); } unlock(t) { this.locks.delete(t); }
   get locked() { return this.locks.size > 0; }
   /** Has something opened yet? Time gates come from the design; ?all opens everything. */
-  open(id) { if (this.state.flags.all) return true; const d = this.time.day; return { wood: d >= 3, cove: d >= 15, stall: d >= 29, nightmarket: d >= 15, orchard: d >= 1 }[id] ?? !!this.state.flags[id]; }
+  open(id) { if (this.state.flags.all) return true; const d = this.time.day; return { wood: d >= 3, cove: d >= 15, stall: d >= 29, nightmarket: d >= 15, orchard: d >= 1, mountain: this.time.season === 3 }[id] ?? !!this.state.flags[id]; }
   // ---------- money and things. Always go through these so sounds, stats and saving happen.
   has(key, n = 1) { return (this.state.inv[key] || 0) >= n; }
   /** Count of an item in any quality. */
@@ -100,9 +100,9 @@ export class Game {
   }
   // ---------- frames
   resize() { this.quality.apply(); const w = innerWidth, h = innerHeight; this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.fov = 42; this.camera.updateProjectionMatrix(); }
-  /** On the frozen pond the bears glide: slow to start, slow to stop, and a soft bump at the fishing hole. */
+  /** On ice the bears glide, wherever it is: slow to start, slow to stop, and a soft bump at the fishing hole. */
   _skate(P, m, dt) {
-    const L = this.land, out = this.world.loc === 'out' && L?.frozen, on = (a) => out && a.loc === 'out' && L.surface(a.pos.x, a.pos.z) === 'ice';
+    const W = this.world, on = (a) => a.loc === W.loc && W.surface(a.pos.x, a.pos.z) === 'ice';
     for (const a of this.partner.remote ? [P] : [P, this.partner]) { const go = on(a) && a.vel > 0.9; if (go && !a.anim) { a.keepAnim = true; a.play('skate'); } else if (a.anim === 'skate' && (!on(a) || a.vel < 0.45)) { a.keepAnim = false; a.idle(); } else if (a.keepAnim && a.anim !== 'skate') a.keepAnim = false; }
     if (!on(P) || this.locked || P.path || (P.anim && P.anim !== 'skate')) { this._sl = null; return false; }
     const s = (this._sl ??= { x: Math.sin(P.heading) * P.vel, z: Math.cos(P.heading) * P.vel, n: 0 }), l = Math.hypot(m.x, m.z) || 1, top = m.mag > 0 ? 2 + m.mag * 5.2 : 0, k = 1 - Math.exp(-dt * (m.mag > 0 ? 2.1 : 0.85));

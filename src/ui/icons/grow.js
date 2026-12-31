@@ -7,9 +7,9 @@ export const COL = {
   sweetcorn: '#FBD056', watermelon: '#F0626B', carrot: '#F58F3F', wheat: '#EBBE62', sweetpotato: '#E98A4E', mushroomlog: '#B98560', cranberry: '#C93A52', pumpkin: '#F2933A', leek: '#A9D18A', winterberry: '#E04848', snowcabbage: '#CFE6CB',
   pineapple: '#F9CB4B', chilli: '#E2453C', vanilla: '#F6E3B4', cherry: '#D63A54', plum: '#8C5BB5', apple: '#E5524E', pear: '#C9D468', mango: '#FBA945', coconut: '#FFF6E6', cocoa: '#8A5436',
   mint: '#79C98D', basil: '#5FAE4E', thyme: '#94B77D', rosemary: '#7E9E7A', lavender: '#A98BDB', wildgarlic: '#8FC777', morel: '#B98C5E', primrose: '#FBE37B', raspberry: '#E2577F', elderflower: '#FBF3DA', chanterelle: '#F6B340', hazelnut: '#B97B48',
-  blackberry: '#6B4A86', penny: '#B0703F', acorn: '#B98A4E', rosehip: '#E05A3E', snowmushroom: '#EFE8E6', seaweed: '#5E9C6B', mistletoe: '#9CC47C',
+  blackberry: '#6B4A86', penny: '#B0703F', acorn: '#B98A4E', rosehip: '#E05A3E', snowmushroom: '#EFE8E6', seaweed: '#5E9C6B', mistletoe: '#9CC47C', woodstrawberry: '#EC4F52', gooseberry: '#BBD868', bilberry: '#5A6CBC', redcurrant: '#E63E3C', elderberry: '#5B3A68', sloe: '#5E70AC', frostberry: '#9AD6F2', cloudberry: '#F7AC4A',
   flour: '#FBF1DD', sugar: '#FFFDF6', rice: '#FFFDF2', bread: '#DDA05C', oil: '#F2C94F', chocolate: '#7A4A32', milk: '#FFFDF6', butter: '#FCDD78', cheese: '#FBCB52', egg: '#FBD25E', duckegg: '#FBC94E', goatmilk: '#FBF6EA', honey: '#F5AE35',
-  minnow: '#A9C6D6', carp: '#D9A152', perch: '#9DB75A', smelt: '#C9D0E6', pike: '#8BA35F', koi: '#F58A4B', trout: '#D49A7C', catfish: '#8390A8', eel: '#6D7C78', sardine: '#7FA9CF', bream: '#EFA9A6', puffcheek: '#F6D66E',
+  minnow: '#A9C6D6', carp: '#D9A152', perch: '#9DB75A', smelt: '#C9D0E6', pike: '#8BA35F', koi: '#F58A4B', trout: '#D49A7C', catfish: '#8390A8', eel: '#6D7C78', sardine: '#7FA9CF', bream: '#EFA9A6', puffcheek: '#F6D66E', glimmerfin: '#8FE0D8', crystalcarp: '#C9B8F2', lanternsnout: '#6A6FA8', moonlighteel: '#BFD2F6', frostkoi: '#A9DDF6', kingwhisker: '#8A90B8',
 };
 const st = '#8DBB5C', G = {};
 const crinkle = (x, y, l, a, c, w = 0.42) => { // ruffled leaf (rhubarb, cabbage)

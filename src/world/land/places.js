@@ -39,7 +39,7 @@ export class Places {
     // fallen logs with moss and shelf mushrooms
     for (const [x, z, a, len] of [[-20, 25.5, 0.5, 3.4], [-19.5, 47, -0.7, 3], [-38.5, 45.5, 1.1, 3.2], [-43, 21, 0.2, 2.8], [-64, 24, 1.3, 3], [-61.5, 45, -0.3, 2.6]]) { k.at({ x, z, ry: a, y: height(x, z) }, () => { k.cyl(0.3, 0.34, len, { x: -len / 2, y: 0.3, rz: -1.5708, color: WOODC.deep, top: WOODC.dark, seg: 10 }); k.cyl(0.27, 0.27, 0.02, { x: len / 2, y: 0.3, rz: -1.5708, color: '#dcb685', seg: 10, shade: 0 }); for (let i = 0; i < 4; i++) k.blob(0.26, { x: (i - 1.5) * len * 0.23, y: 0.4, z: (r() - 0.5) * 0.12, s: [1.5, 0.45, 1], color: MOSS, top: '#a9cf6d', detail: 1, seed: i + 1 }); for (let i = 0; i < 3; i++) k.ball(0.13, { center: true, x: (i - 1) * 0.42, y: 0.34, z: 0.33, s: [1, 0.35, 0.8], color: '#e8a563', top: '#ffd9a0', seg: 8 }); }); for (let i = 0; i < 4; i++) { const t = (i / 3 - 0.5) * (len - 0.4); solid.push({ x: x + Math.cos(a) * t, z: z - Math.sin(a) * t, r: 0.42 }); } }
     // stones where the brook tumbles, and a dry way over
-    for (const z of [6.5, 25.6, 41.5, 55]) for (let i = 0; i < 5; i++) { const x0 = [-54.5, -56.8, -55.5, -54.5][[6.5, 25.6, 41.5, 55].indexOf(z)]; k.blob(0.24 + r() * 0.14, { x: x0 + (i - 2) * 0.66, z: z + (r() - 0.5) * 0.35, y: -0.62, color: STONEC.dark, top: STONEC.light, detail: 1, seed: i + 2 }); }
+    const tb = new Kit(); for (const z of [6.5, 25.6, 41.5, 55]) for (let i = 0; i < 5; i++) { const x0 = [-54.5, -56.8, -55.5, -54.5][[6.5, 25.6, 41.5, 55].indexOf(z)]; tb.blob(0.24 + r() * 0.14, { x: x0 + (i - 2) * 0.66, z: z + (r() - 0.5) * 0.35, y: -0.62, color: STONEC.dark, top: STONEC.light, detail: 1, seed: i + 2 }); } this.tumble = tb.mesh(); this.group.add(this.tumble); // under the ice in winter
     for (const x of STONES.x) k.cyl(0.42, 0.5, 0.86, { x, z: STONES.z + (r() - 0.5) * 0.14, y: -0.84, color: STONEC.dark, top: STONEC.light, seg: 9 }); W.open((STONES.x[0] + STONES.x[3]) / 2, STONES.z, 5.6, 1.5); W.addFloor((x, z) => (Math.abs(z - STONES.z) < 0.75 && x > -59 && x < -54.7 ? 0.02 : null));
     this.group.add(k.mesh(), glow.mesh(MAT.glow, { cast: false })); W.grid.block('land:wood', solid);
     // light that finds its way down
@@ -54,6 +54,7 @@ export class Places {
   }
   /** Open what should be open today. */
   sync(now) {
+    this.tumble.position.y = this.G.time.season === 3 ? -0.34 : 0;
     const G = this.G, g = G.world.grid, w = !!G.open('wood'), c = !!G.open('cove');
     if (w !== this.woodOpen) { this.woodOpen = w; const set = (t) => this.leaves.forEach((m, i) => (m.rotation.y = (i ? -1 : 1) * 1.45 * t)); this.gateSign.visible = !w; if (now) set(w ? 1 : 0); else G.sched.tween(1.6, (t) => set(w ? t : 1 - t)); }
     if (c !== this.coveOpen) { this.coveOpen = c; this.ropeMid.visible = !c; }

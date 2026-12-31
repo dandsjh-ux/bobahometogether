@@ -10,6 +10,8 @@ import { Grow, leafMat } from './flora.js';
 const C = (h) => new THREE.Color(h);
 /** A round hole for winter fishing, off the end of the dock. */
 export const ICE_HOLE = { x: HOME.pond.x, z: 24.9, r: 0.62 };
+/** And another in the brook, close to the bank so that skaters have room to go by. */
+export const BROOK_HOLE = { x: -56.55, z: 23.9, r: 0.44 };
 const HEAD = `${GLSL.uni} uniform float uTime,uWind,uNight,uSnow,uSeason; uniform vec4 uBear; uniform vec4 uRip[10]; uniform vec3 uDeep,uShal; uniform float uFull; varying vec3 vP; varying vec2 vQ;\n`;
 const vertex = (o) => `${HEAD} ${o.attr || ''} void main(){ vec3 p=position; vQ=uv; ${o.vert || ''} vec4 w=modelMatrix*vec4(p,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 const COMMON = `
@@ -52,15 +54,17 @@ export class Water {
     const pts = [[-59, -20], [-57.4, -11], ...BROOK.pts, [-53, 84], [-60, 100], [-55, 122]].map(([x, z]) => new THREE.Vector3(x, 0, z)); const cur = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.12), n = 150, pos = [], uv = [], idx = [], fall = []; let last = null, dist = 0; const p = new THREE.Vector3(), t = new THREE.Vector3(), prev = new THREE.Vector3(); let yPrev = 99;
     for (let i = 0; i <= n; i++) { cur.getPointAt(i / n, p); cur.getTangentAt(i / n, t); if (i) dist += p.distanceTo(prev); prev.copy(p); let y = p.z < -0.5 ? Math.max(WATER.brook, height(p.x, p.z) + 0.42) : WATER.brook; if (p.z > 72) y = Math.min(WATER.brook, height(p.x, p.z) + 0.5); y = Math.min(y, yPrev); const drop = yPrev === 99 ? 0 : yPrev - y; yPrev = y; const wv = p.z < 0 ? 1.5 : 1.95; const nx = t.z, nz = -t.x; for (const s of [-1, 0, 1]) { pos.push(p.x + nx * wv * s, y, p.z + nz * wv * s); uv.push(s, dist); fall.push(clamp(drop * 2.4)); } const k = i * 3; if (last !== null) for (const s of [0, 1]) idx.push(last + s, k + s, last + s + 1, last + s + 1, k + s, k + s + 1); last = k; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aFall', new THREE.Float32BufferAttribute(fall, 1)); g.setIndex(idx);
-    this.brookU = { uDeep: { value: C('#3c8f9e') }, uShal: { value: C('#9ad8c6') }, uFull: { value: 1 } };
-    const m = water('brook', { side: THREE.DoubleSide, uniforms: this.brookU, attr: 'attribute float aFall; varying float vF;', vert: 'vF=aFall;', fHead: 'varying float vF;', frag: `
+    this.brookU = { uDeep: { value: C('#3c8f9e') }, uShal: { value: C('#9ad8c6') }, uFull: { value: 1 }, uHole: { value: new THREE.Vector3(BROOK_HOLE.x, BROOK_HOLE.z, BROOK_HOLE.r) } };
+    const m = water('brook', { side: THREE.DoubleSide, uniforms: this.brookU, attr: 'attribute float aFall; varying float vF;', vert: 'vF=aFall;', fHead: 'varying float vF; uniform vec3 uHole;', frag: `
       float hgt=texture2D(tHigh,(p-vec2(-80.,-16.))/vec2(256.,144.)).r; float inn=step(-15.,p.y)*step(p.y,127.); float dep=mix(.4*(1.-vQ.x*vQ.x),vP.y-hgt,inn*step(vF,.1)); float depth=smoothstep(.04,.5,dep); vec3 rg=rings(p); float sp0=uTime*(.55+vF*1.4); vec2 f1=vec2(vQ.x*.12,vQ.y*.07-sp0*.07), f2=vec2(vQ.x*.3,vQ.y*.16-sp0*.2);
       vec2 sl=vec2(rn(f1)-rn(f1+vec2(.012,0.)),rn(f2)-rn(f2+vec2(0.,.012)))*2.6+rg.xy*.7; ${SURF}
       float streak=texture2D(tDab,vec2(vQ.x*.42,vQ.y*.085-sp0*.105)).r; c=mix(c,vec3(.88,.97,.95)*light,smoothstep(.62,.76,streak)*.38); 
       // little falls: white water where stones cross the brook
       float fl=vF; for(int i=0;i<4;i++){ float z0=i==0?6.5:i==1?25.6:i==2?41.5:55.; float d=p.y-z0-.35*sin(p.x*2.1)-.25*(rn(p*.4)-.5); fl=max(fl,smoothstep(-.30,-.02,d)*smoothstep(1.5,.05,d)*.95); }
       float fo=texture2D(tDab,vec2(vQ.x*.5,vQ.y*.22-sp0*.42)).r*.6+texture2D(tDab,vec2(vQ.x*.9+.3,vQ.y*.4-sp0*.62)).r*.4; c=mix(c,vec3(.97,1.,1.)*light,clamp(fl*smoothstep(.36,.58,fo+fl*.12),0.,1.)*.92); float rim=smoothstep(.12,.02,dep+.03*(rn(p*.8+uTime*.03)-.5)); c=mix(c,vec3(.95,1.,.98)*light,rim*.45); c+=rg.z*.22*light;
-      float a=mix(.55,.93,depth)+rim*.2+fl*.3; if(uIce>.01){ float fr2=smoothstep(.35,.95,abs(vQ.x)/1.05+(rn(p*.2)-.5)*.5)*uIce*(1.-fl); c=mix(c,mix(vec3(.80,.91,.98),vec3(.95,.97,1.),rn(p*.3))*light,fr2*.9); a=max(a,fr2); } gl_FragColor=vec4(fin(c),clamp(a,0.,1.));` });
+      float a=mix(.55,.93,depth)+rim*.2+fl*.3; // winter: ice from bank to bank, with a groove or two from other skaters and snow along the edge
+      if(uIce>.01){ float hole=smoothstep(uHole.z-.05,uHole.z+.03,length(p-uHole.xy)+.05*(rn(p*.9)-.5)); float cr=abs(rn(p*.075+.13)-.5); float crack=smoothstep(.006,.0,cr)*smoothstep(.38,.62,rn(p*.05+.7)); vec3 ic=mix(vec3(.62,.80,.93),vec3(.83,.93,.99),smoothstep(.3,.7,rn(p*.11)+.25*(texture2D(tDab,p*.3).r-.5))); float sw=0.; for(int i=0;i<3;i++){ float f=float(i); sw+=smoothstep(.022,.0,abs(vQ.x-.34*sin(vQ.y*(.21+.05*f)+f*2.2)-.12*(f-1.)))*smoothstep(.35,.6,rn(vec2(vQ.y*.02+f*.31,f*.2))); }
+        ic=mix(ic,vec3(1.),crack*.6+sw*.5); float ref=pow(1.-max(V.y,0.),2.); vec3 il=ic*light; vec3 RI=reflect(-V,vec3(0.,1.,0.)); il=mix(il,skyIn(RI),.14+.46*ref); float shine=pow(max(dot(normalize(RI+vec3(rn(p*.3)-.5,0.,rn(p*.3+.4)-.5)*.10),uSunDir),0.),38.); il+=uSunC*shine*.7; float sno=smoothstep(.62,.90,abs(vQ.x)+.34*(rn(p*.16+.5)-.5))+smoothstep(.62,.78,rn(p*.07+.2))*.5; il=mix(il,vec3(.94,.965,1.)*light,clamp(sno,0.,1.)*uSnow); vec3 dark=mix(vec3(.05,.20,.32),vec3(.10,.32,.44),rn(p*.3+uTime*.02))*light+rg.z*.3; float lip=smoothstep(.13,.0,abs(length(p-uHole.xy)-uHole.z-.04)); il=mix(il,vec3(.97,.985,1.)*light,lip*.8); c=mix(c,mix(dark,il,hole),uIce); a=mix(a,1.,uIce); } gl_FragColor=vec4(fin(c),clamp(a,0.,1.));` });
     const q = (this.brook = new THREE.Mesh(g, m)); q.renderOrder = 2; q.name = 'brook'; this.group.add(q);
   }
   _sea() {

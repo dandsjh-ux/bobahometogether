@@ -5,10 +5,12 @@ import { Shape, townMat, TOWN } from './buildings/shape.js';
 import { cottage, footprint, works } from './buildings/cottage.js';
 import { SHOPDRAW, bandstand, well, board, stall, greenBits } from './buildings/village.js';
 import { YARD, PROPS, bridge, hump, dock, gardenFence, gate } from './buildings/farmyard.js';
-import { sign, bunting } from './buildings/parts.js';
+import { sign, bunting, O } from './buildings/parts.js';
 import { MAT } from '../gfx/kit.js';
 const FARM = { coop: HOME.coop, hutch: HOME.hutch, barn: HOME.barn, stable: HOME.stable, glasshouse: HOME.glasshouse };
 export const STALLS = [{ x: 124.6, z: 35.8, face: Math.PI * 0.86 }, { x: 127.8, z: 38, face: Math.PI * 0.95 }, { x: 131.4, z: 38.8, face: Math.PI }];
+/** Where the big festival boards stand: by the south path and by the lane from home. */
+export const FESTBOARDS = [{ x: 137, z: 42.4, face: -0.22 }, { x: 118.4, z: 28.7, face: -0.18 }];
 const BRIDGE = { x: 34.9, z: 21, L: 3.6 }, ISLE = { x: 38.2, z: 21, r: 1.5 };
 export default {
   id: 'buildings', defaults: () => ({ style: {} }),
@@ -47,5 +49,13 @@ export default {
   /** Paint the outside. part: wall | roof | door */
   houseStyle(part, id) { if (part) { this.s.style[part] = id; this.refresh(); this.G.save(); } return this.s.style; },
   /** Flags and a banner on the green while a festival is on; null takes them down. */
-  setFestival(id) { this.drop('fest'); if (!id) return; this.put('fest', { x: GREEN.x, z: GREEN.z, build: (k) => { const P = [[-9.5, -5], [9.5, -5], [9.5, 6], [-9.5, 6]]; P.forEach(([x, z], i) => { const [u, v] = P[(i + 1) % 4]; bunting(k, [x, 2.6, z], [0, 4.6, -4.5], { sag: 0.6, size: 0.34 }); bunting(k, [x, 2.55, z], [u, 2.55, v], { sag: 0.7, size: 0.3 }); }); sign(k, 'fest_' + id, { y: 3.15, z: -1.45, w: 4.6, h: 0.76 }); } }); },
+  setFestival(id) {
+    const g = this.G.world.grid; for (const i of [0, 1]) { this.drop('festboard' + i); g.unblock('festboard' + i); } this.drop('fest'); if (!id) return;
+    // a tall board at each way on to the green, with a star on top that can be seen over the stalls
+    FESTBOARDS.forEach((p, i) => { this.put('festboard' + i, { x: p.x, z: p.z, ry: p.face, build: (k) => {
+      for (const s of [-1, 1]) { k.cyl(0.1, 0.13, 3.1, { x: s * 1.5, color: '#fffaf0', seg: 8 }); for (let j = 0; j < 5; j++) k.torus(0.115, 0.03, { x: s * 1.5, y: 0.35 + j * 0.55, rx: 1.5708, color: '#d9486e', seg: 10, rad: 4 }); k.puff(0.19, { x: s * 1.5, y: 3.2, d: 1, color: '#ffd24a', glow: 0.8 }); k.puff(0.34, { x: s * 1.5, y: 0.06, d: 1, sy: 0.6, color: '#7fbf5e' }); }
+      k.plate([[-1.56, 0], [1.56, 0], [1.56, 1.35], [0.8, 1.72], [0, 1.84], [-0.8, 1.72], [-1.56, 1.35]], 0.16, { y: 0.95, color: '#a4713f' }); sign(k, 'fest_' + id, { y: 1.72, z: 0.1, w: 2.76, h: 0.46 }); sign(k, 'fest_join', { y: 1.08, z: 0.1, w: 2.3, h: 0.38, edge: '#d9486e' });
+      k.plate(O.star(0.46), 0.14, { y: 3.12, z: 0.03, color: '#ffce3d', glow: -0.9 }); k.beam([0, 2.6, 0], [0, 3.0, 0], 0.1, { color: '#a4713f' }); bunting(k, [-1.5, 3.05, 0.08], [1.5, 3.05, 0.08], { sag: 0.3, size: 0.24, n: 9 });
+    } }); g.block('festboard' + i, { x: p.x, z: p.z, w: 3.2, d: 0.6, a: p.face }); }); this.put('fest', { x: GREEN.x, z: GREEN.z, build: (k) => { const P = [[-9.5, -5], [9.5, -5], [9.5, 6], [-9.5, 6]]; P.forEach(([x, z], i) => { const [u, v] = P[(i + 1) % 4]; bunting(k, [x, 2.6, z], [0, 4.6, -4.5], { sag: 0.6, size: 0.34 }); bunting(k, [x, 2.55, z], [u, 2.55, v], { sag: 0.7, size: 0.3 }); }); sign(k, 'fest_' + id, { y: 3.15, z: -1.45, w: 4.6, h: 0.76 }); } });
+  },
 };

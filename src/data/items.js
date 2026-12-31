@@ -90,11 +90,29 @@ const F = (id, name, seasons, where, when, sell, size) => { FISH[id] = { id, nam
 F('minnow', 'Minnow', [0, 1, 2, 3], 'pond', 'day', 8, [4, 9]); F('carp', 'Dapple carp', [0, 1, 2, 3], 'pond', 'any', 18, [25, 60]); F('perch', 'Perch', [0, 1], 'pond', 'day', 22, [15, 35]); F('smelt', 'Smelt', [3], 'pond', 'day', 26, [10, 20]);
 F('pike', 'Pike', [2, 3], 'pond', 'dusk', 70, [50, 110]); F('koi', 'Lantern koi', [2], 'pond', 'fullmoon', 200, [40, 75]); F('trout', 'Brook trout', [0, 2], 'brook', 'morning', 30, [20, 45]); F('catfish', 'Catfish', [1], 'brook', 'rainnight', 55, [45, 100]);
 F('eel', 'Eel', [2], 'brook', 'rain', 60, [40, 90]); F('sardine', 'Sardine', [1, 2], 'cove', 'day', 14, [10, 22]); F('bream', 'Sea bream', [0, 1], 'cove', 'morning', 48, [25, 55]); F('puffcheek', 'Puff-cheek', [1], 'cove', 'dusk', 65, [15, 40]);
+// the cave pond under Snowy Mountain: rare, shy and worth a small fortune
+F('glimmerfin', 'Glimmerfin', [3], 'cave', 'any', 95, [14, 28]); F('crystalcarp', 'Crystal carp', [3], 'cave', 'any', 140, [30, 60]); F('lanternsnout', 'Lantern-snout', [3], 'cave', 'dusk', 190, [35, 70]);
+F('moonlighteel', 'Moonlight eel', [3], 'cave', 'night', 230, [60, 120]); F('frostkoi', 'Frost koi', [3], 'cave', 'morning', 300, [40, 80]); F('kingwhisker', 'Old King Whisker', [3], 'cave', 'any', 480, [110, 190]);
 // ---------- foraging in the wood: four finds a season; shells and rock pools at the cove
 export const FORAGE = {
   0: ['wildgarlic', 'morel', 'primrose', 'birchbark'], 1: ['raspberry', 'elderflower', 'chanterelle', 'feather'],
   2: ['hazelnut', 'blackberry', 'penny', 'acorn'], 3: ['pinecone', 'rosehip', 'snowmushroom', 'mistletoe'],
 };
+/** What grows on the berry bushes in the wood, season by season. */
+export const BERRIES = { 0: ['woodstrawberry', 'gooseberry'], 1: ['raspberry', 'bilberry', 'redcurrant'], 2: ['blackberry', 'elderberry', 'sloe'], 3: ['frostberry', 'cloudberry', 'rosehip'] };
+/** What the mine under Snowy Mountain hides. */
+export const MINED = ['silverore', 'rosequartz', 'oldcoin', 'amethyst', 'fossil', 'sunstone', 'moonstone', 'icediamond'];
+defineItems([
+  ['woodstrawberry', 'Wild strawberry', 'forage', 17, 0, 'fruit berry sweet red', 'No bigger than a button, and twice as sweet as the ones in the garden.'], ['gooseberry', 'Gooseberry', 'forage', 15, 0, 'fruit berry sour green', 'Round, green, hairy and very pleased with itself.'],
+  ['bilberry', 'Bilberry', 'forage', 18, 0, 'fruit berry sweet blue', 'One pawful, and your whole face is purple.'], ['redcurrant', 'Redcurrant', 'forage', 17, 0, 'fruit berry sour red', 'They hang in rows, like tiny lanterns at a party.'],
+  ['elderberry', 'Elderberry', 'forage', 18, 0, 'fruit berry sour purple', 'Best in a jam or a pie, with plenty of sugar.'], ['sloe', 'Sloe', 'forage', 19, 0, 'fruit berry sour blue', 'So sour that your ears curl up.'],
+  ['frostberry', 'Frostberry', 'forage', 24, 0, 'fruit berry sweet blue', 'It only ripens in the snow, and tastes like a cold clear morning.'], ['cloudberry', 'Cloudberry', 'forage', 26, 0, 'fruit berry sweet orange', 'A small golden cloud on a stalk. It tastes of honey and baked apple.'],
+  ['silverore', 'Silver nugget', 'material', 38, 0, 'material shiny', 'A lump of silver from under the mountain.'], ['rosequartz', 'Rose quartz', 'material', 45, 0, 'material shiny', 'Pink all the way through, like the inside of a shell.'],
+  ['oldcoin', 'Old bear coin', 'material', 55, 0, 'material shiny', 'There is a bear on one side and a very small fish on the other.'], ['amethyst', 'Amethyst', 'material', 75, 0, 'material shiny', 'A cluster of purple points, like a tiny frozen crown.'],
+  ['fossil', 'Curly fossil', 'material', 85, 0, 'material shell', 'Somebody lived in here, a very, very long time ago.'], ['sunstone', 'Sunstone', 'material', 110, 0, 'material shiny', 'It stays warm, even in the snow.'],
+  ['moonstone', 'Moonstone', 'material', 140, 0, 'material shiny', 'Hold it up, and a little light slides about inside it.'], ['icediamond', 'Ice diamond', 'material', 320, 0, 'material shiny', 'It looks just like ice, but it never melts. Nobody knows why.'],
+  ['pixiedust', 'Pixie dust', 'gift', 120, 0, 'shiny gift', 'A pinch of pure good luck from a friend in the wood. Everybody is thrilled to be given some.'],
+]);
 defineItems([
   ['wildgarlic', 'Wild garlic', 'forage', 14, 0, 'herb leafy green'], ['morel', 'Morel', 'forage', 22, 0, 'mushroom veg'], ['primrose', 'Primrose', 'forage', 10, 0, 'flower yellow'], ['birchbark', 'Birch bark', 'forage', 9, 0, 'material'],
   ['raspberry', 'Raspberry', 'forage', 18, 0, 'fruit berry sweet red'], ['elderflower', 'Elderflower', 'forage', 14, 0, 'flower sweet white'], ['chanterelle', 'Chanterelle', 'forage', 24, 0, 'mushroom veg yellow'], ['feather', 'Jay feather', 'forage', 12, 0, 'blue'],

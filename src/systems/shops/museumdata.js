@@ -1,5 +1,5 @@
-// The Nook's little museum: ninety-three exhibits, each with a label in Professor Quill's own words.
-import { CROPS, TREES, FISH, FORAGE, HERBS, FLOWERS, FLOWER_COLOURS } from '../../data/items.js';
+// The Nook's little museum: one hundred and fifteen exhibits, each with a label in Professor Quill's own words.
+import { CROPS, TREES, FISH, FORAGE, BERRIES, MINED, HERBS, FLOWERS, FLOWER_COLOURS } from '../../data/items.js';
 import { PLOTS } from '../../world/layout.js';
 export const LABELS = {
   springonion: 'The very first one up every spring. It has never once been late.',
@@ -37,6 +37,28 @@ export const LABELS = {
   basil: 'The tomatoes ask after it all the time.',
   thyme: 'I always have a little thyme. Ha! I have waited years to say that.',
   rosemary: 'It is for remembering. I forget what, exactly.',
+  woodstrawberry: 'I found it by lying on my tummy. I recommend it as a method.',
+  gooseberry: 'No goose has ever been able to explain the name to me.',
+  bilberry: 'This label is purple because the author is purple.',
+  redcurrant: 'Eleven on one stalk. They would not be parted, so neither did I part them.',
+  elderberry: 'Older than a berry has any right to be.',
+  sloe: 'It is not slow. I timed it.',
+  frostberry: 'Please do not breathe on it. It is shy of warm weather.',
+  cloudberry: 'I waited for it to rain. It did not.',
+  silverore: 'I polished it for an hour and then saw a hedgehog. It was me.',
+  rosequartz: 'It looks like a sweet. It is not a sweet. My tooth is quite sure.',
+  oldcoin: 'Who was the bear? And why the fish? I have written nine pages.',
+  amethyst: 'It grew in the dark, all by itself, for a million years. I am so proud of it.',
+  fossil: 'It has been waiting longer than anyone to be looked at. Do say hello.',
+  sunstone: 'I keep it near my feet in winter, for science.',
+  moonstone: 'It is brighter when the moon is out. I have not told the moon.',
+  icediamond: 'There are only a few in the world, and one of them is on this cushion.',
+  glimmerfin: 'It switches itself on when you turn the lamp off.',
+  crystalcarp: 'You can see its supper. It was cress.',
+  lanternsnout: 'It carries its own reading light. I am very jealous.',
+  moonlighteel: 'It has never once seen the moon. Somebody ought to tell it.',
+  frostkoi: 'The water round it was colder on one side. I measured it with my nose.',
+  kingwhisker: 'I bowed. It seemed the thing to do.',
   lavender: 'Clementine gave me this bunch, and I slept right through Tuesday.',
   tulip: 'A little cup that only ever holds rain and bees.',
   daisy: 'It shuts its petals at dusk, like a very sensible flower.',
@@ -105,6 +127,8 @@ export const WINGS = [
   { id: 'garden', name: 'Garden', icon: 'tulip_pink', things: [...kinds(HERBS), ...FLOWERS.map(([id, name]) => ({ id, name, pic: id + '_' + ['pink', 'white', 'red', 'purple', 'red', 'pink', 'blue', 'white'][FLOWERS.findIndex((f) => f[0] === id)], any: FLOWER_COLOURS.map(([c]) => `${id}_${c}`) }))] },
   { id: 'water', name: 'Water', icon: 'carp', things: kinds(Object.keys(FISH)) },
   { id: 'wood', name: 'Wood', icon: 'penny', things: kinds([...Object.values(FORAGE).flat(), 'seaweed']) },
+  { id: 'hedge', name: 'Berry bushes', icon: 'cloudberry', things: kinds(Object.values(BERRIES).flat().filter((id) => !Object.values(FORAGE).flat().includes(id))) },
+  { id: 'mountain', name: 'Under the mountain', icon: 'amethyst', things: kinds(MINED) },
   { id: 'shore', name: 'Shore', icon: 'scallop', things: kinds(['cockle', 'scallop', 'whelk', 'seaglass', 'starfish', 'pearl']) },
   { id: 'tales', name: 'Stories', icon: 'feather', things: PLOTS.filter((p) => TALES[p.id]).map((p) => ({ id: 'tale_' + p.id, tale: p.id, name: p.name })) },
 ];

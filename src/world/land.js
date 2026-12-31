@@ -3,21 +3,24 @@ import * as THREE from 'three';
 import { U } from '../gfx/kit.js';
 import { clamp, lerp, smooth, hash01, rng } from '../core/util.js';
 import { HOME, zoneAt } from './layout.js';
-import { pondDist, height, WATER } from './ground.js';
+import { pondDist, brookDist, height, WATER } from './ground.js';
 import { L, makeDabs, makeStones, makeLeaves, makeSprites } from './land/shared.js';
 import { planTrees, planHedges, planPlants, pathDist, sandAt } from './land/plan.js';
 import { bakeMaps, makeGround, setSeason, Grass } from './land/terrain.js';
 import { Flock } from './land/flock.js';
 import { leafMat, makeTree, makeHedge, makeBush, small, LEAFCOL } from './land/flora.js';
-import { Water, ICE_HOLE } from './land/water.js';
+import { Water, ICE_HOLE, BROOK_HOLE } from './land/water.js';
 import { Sky } from './land/sky.js';
 import { Weather } from './land/weather.js';
 import { Life } from './land/life.js';
-import { Places } from './land/places.js';
+import { Places, STONES } from './land/places.js';
 
 const TREES = ['oak', 'maple', 'birch', 'blossom', 'willow', 'pine'], c1 = new THREE.Color(), c2 = new THREE.Color();
 /** Flower colours by season. A null means nothing grows then. */
 const BLOOM = { daisy: [['#fff6f2', '#ffd3e0', '#ffe98a'], ['#ff9a6b', '#fff3d6', '#8fb4ff'], ['#e8a13c', '#b26fc0', '#f3d98a'], null], cup: [['#ff8fa9', '#ffd65c', '#f7b7c8'], ['#ff7a4f', '#ff5f5a', '#ffb93c'], ['#d9653a', '#c98a2e', '#b5482f'], null], bell: [['#7d8cf0', '#9a86ee', '#6f9cf2'], ['#c58fe8', '#8fa6f5', '#f2a3cf'], ['#a87fc0', '#c49ad0', '#8d86c9'], ['#ffffff', '#eef4ff', '#f7fbff']] };
+
+/** On the brook, from bank to bank? */
+const onBrook = (x, z, w = 1.55) => x < -40 && z > -0.5 && z < 64.5 && brookDist(x, z) < w, onStones = (x, z) => Math.abs(z - STONES.z) < 0.8;
 
 export default {
   id: 'land',
@@ -41,8 +44,8 @@ export default {
     const g = G.world.grid, inside = (p) => zoneAt(p.x, p.z); g.block('land:trees', trees.filter((t) => t.trunk).map((t) => ({ x: t.x, z: t.z, r: t.trunk }))); g.block('land:hedges', hedges.solid);
     g.block('land:bushes', plants.filter((p) => inside(p) && (p.solid || (p.id === 'rock' && p.s > 0.55 && p.z < 99))).map((p) => ({ x: p.x, z: p.z, r: p.solid || 0.4 * p.s })));
     this.water = new Water(G, leaf); this.weather = new Weather(G, spr); this.life = new Life(G, spr); this.places = new Places(G); out.add(this.water.group, this.weather.group, this.life.group, this.places.group);
-    this.iceHole = ICE_HOLE; this.frozen = false; this._ice = [];
-    G.world.addFloor((x, z) => (this.frozen && pondDist(x, z) < 1 ? WATER.pond + 0.01 : null));
+    this.iceHole = ICE_HOLE; this.brookHole = BROOK_HOLE; this.frozen = false; this.river = false; this._ice = [];
+    G.world.addFloor((x, z) => (this.frozen && pondDist(x, z) < 1 ? WATER.pond + 0.01 : this.river && onBrook(x, z) && !onStones(x, z) ? WATER.brook + 0.01 : null));
     G.bus.on('quality', () => this._quality()); G.bus.on('built', () => this.dress(true)); G.bus.on('day', () => this.dress(true)); this._quality(); this.dress(true);
   },
   start(G) { G.farm?.reserve?.('land:willows', { x: 33, z: 18, w: 2, d: 2 }); G.farm?.reserve?.('land:willow2', { x: 46, z: 18, w: 2, d: 2 }); this.places.sync(true); },
@@ -61,13 +64,20 @@ export default {
     for (const id of ['daisy', 'cup', 'bell']) this.flock.tint(id, (t, i) => { const set = BLOOM[id][s], q = hash01(i, id, s); return set && q < [0.95, 1, 0.55, 0.3][s] ? { c: c1.set(t.c === 'wood' && id === 'bell' && s === 0 ? ['#6f86ee', '#7f7df0', '#8f97f6'][t.hue] : set[t.hue]) } : { show: false }; });
     const caps = ['#c94f42', '#d9973f', '#a985c9', '#d98a6a']; this.flock.tint('shroom', (t, i) => ({ c: c1.set(caps[i % 4]), show: hash01(i, 'sh') < [0.4, 0.5, 1, 0.12][s] }));
     this.flock.tint('rock', (t, i) => ({ c: c1.set(t.c === 'sea' ? '#b9aca4' : '#b6ada2').offsetHSL(0, 0, (hash01(i, 'r') - 0.5) * 0.1) })); this.flock.tint('pebbles', () => ({ c: c1.set('#d5c6b6') })); const full = !!G.builder?.has('sluice'); this.flock.tint('reed', (t) => ({ c: c1.set('#ffffff'), show: t.c !== 'mud' || !full })); this.flock.tint('marram', () => ({ c: c1.set('#ffffff') }));
-    this._freeze(s === 3 && full); this.water.set({ full, ice: s === 3 ? 1 : 0, season: s }); this.places.sync(now); this._seasonDay = T.day; this._rainPlan(); this.weather.dress(s, T.weather); this._snap = true;
+    this._freeze(s === 3 && full); this._freezeRiver(s === 3); this.water.set({ full, ice: s === 3 ? 1 : 0, season: s }); this.places.sync(now); this._seasonDay = T.day; this._rainPlan(); this.weather.dress(s, T.weather); this._snap = true;
   },
   /** In winter the full pond can be walked on, except at the fishing hole. */
   _freeze(on) {
     if (on === this.frozen) return; this.frozen = on; const g = this.G.world.grid, P = HOME.pond;
     if (on) { this._ice = []; for (let j = g.iz(P.z - P.rz); j <= g.iz(P.z + P.rz); j++) for (let i = g.ix(P.x - P.rx); i <= g.ix(P.x + P.rx); i++) { const k = j * g.nx + i; if (pondDist(g.x0 + (i + 0.5) * g.cell, g.z0 + (j + 0.5) * g.cell) < 1 && g.n[k]) { g.n[k]--; this._ice.push(k); } } g.block('land:icehole', { ...ICE_HOLE, r: ICE_HOLE.r + 0.2 }); }
     else { g.unblock('land:icehole'); for (const k of this._ice) g.n[k]++; this._ice = []; }
+  },
+  /** The brook freezes every winter, sluice or no sluice, from one end of the wood to the other. */
+  _freezeRiver(on) {
+    if (on === this.river) return; this.river = on; const g = this.G.world.grid;
+    for (let j = g.iz(0); j < g.iz(64); j++) for (let i = g.ix(-62); i < g.ix(-49); i++) { const x = g.x0 + (i + 0.5) * g.cell, z = g.z0 + (j + 0.5) * g.cell; if (onBrook(x, z, 1.4) && !onStones(x, z)) g.n[j * g.nx + i] += on ? -1 : 1; }
+    if (on) g.block('land:brookhole', { ...BROOK_HOLE, r: BROOK_HOLE.r + 0.12 }); else g.unblock('land:brookhole');
+    for (const a of [this.G.player, this.G.partner]) if (!on && a?.loc === 'out' && !g.isFree(a.pos.x, a.pos.z)) { const f = g.nearestFree(a.pos.x, a.pos.z, 6); if (f) a.place(f.x, f.z, a.heading, 'out'); }
   },
   /** Rainy days breathe: some have a dry hour in the afternoon. */
   _rainPlan() { const s = this.G.state.seed, d = this.G.time.day; this.dry = hash01(s, 'dry', d) < 0.4 ? 14.5 + hash01(s, 'dryat', d) * 2 : 99; },
@@ -87,7 +97,7 @@ export default {
   /** Rings on any water. */
   ripple(x, z, amp = 1) { this.water.ripple(x, z, amp); },
   /** What is underfoot: 'path' | 'sand' | 'snow' | 'wood' | 'grass' | 'ice' */
-  surface(x, z) { if (this.frozen && pondDist(x, z) < 1) return 'ice'; if (sandAt(x, z) > 0) return 'sand'; if (pathDist(x, z) < 0) return 'path'; if (U.uSnow.value > 0.3) return 'snow'; return x < -8 ? 'wood' : 'grass'; },
+  surface(x, z) { if ((this.frozen && pondDist(x, z) < 1) || (this.river && onBrook(x, z))) return 'ice'; if (sandAt(x, z) > 0) return 'sand'; if (pathDist(x, z) < 0) return 'path'; if (U.uSnow.value > 0.3) return 'snow'; return x < -8 ? 'wood' : 'grass'; },
   /** A slow flight over the valley for the first morning of a season. Tap to skip. */
   glide() {
     if (this._gliding) return this._gliding; const G = this.G; if (G.state.settings.calm || G.world.loc !== 'out') return Promise.resolve();
